@@ -9,6 +9,7 @@ mod interaction;
 mod location;
 #[cfg(target_os = "macos")]
 mod placement;
+mod shortcuts;
 mod tray;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -76,11 +77,29 @@ fn reveal(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+static QUITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+fn confirm_quit(window: tauri::WebviewWindow) {
+    if window.label() == "settings" {
+        QUITTING.store(true, std::sync::atomic::Ordering::Relaxed);
+        window.app_handle().exit(0);
+    }
+}
+
 fn main() {
     let context = tauri::generate_context!();
     #[cfg(target_os = "macos")]
     let context = frame::configure(context);
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_store::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.menu(tray::mac_menu).on_menu_event(|app, event| {
+            if event.id().as_ref() == "app-quit" {
+                tray::dispatch(app, "quit");
+            }
+        });
+    }
     // Only register launch-at-login for an installed or locally bundled app.
     // A development binary would launch without its Vite server at login.
     if !cfg!(any(debug_assertions, feature = "benchmark"))
@@ -99,7 +118,11 @@ fn main() {
     builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            confirm_quit,
             offer_setup,
+            shortcuts::bindings,
+            shortcuts::capture_binding,
+            tray::local_action,
             #[cfg(target_os = "macos")]
             placement::preview_size,
             interaction::interaction_state,
@@ -129,6 +152,7 @@ fn main() {
                 eprintln!("Menu unavailable. Click-through disabled.");
             }
             interaction::initialize(app.handle(), menu);
+            shortcuts::initialize(app.handle());
             window.show()?;
             #[cfg(feature = "benchmark")]
             benchmark::start(app)?;
@@ -138,6 +162,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             if matches!(event, WindowEvent::Destroyed) && window.label() == "settings" {
                 location::closed();
+                shortcuts::end_capture();
                 if let Some(scene) = window.app_handle().get_webview_window("main") {
                     placement::end_preview(&scene, false);
                     let _ = scene.emit_to("main", "welkin:preview-end", ());
@@ -157,6 +182,14 @@ fn main() {
         .build(context)
         .expect("failed to run Welkin")
         .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { ref api, .. } = event
+                && !QUITTING.load(std::sync::atomic::Ordering::Relaxed)
+                && app.get_webview_window("settings").is_some()
+                && show_settings(app).is_ok()
+                && app.emit_to("settings", "welkin:quit", ()).is_ok()
+            {
+                api.prevent_exit();
+            }
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 let _ = reveal(app);

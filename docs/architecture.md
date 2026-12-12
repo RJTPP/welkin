@@ -108,3 +108,16 @@ clocks start at different times, so `end-static` can fall inside the
 hidden interval. Add the elapsed times and draw counts of any pieces
 of that interval. Discard interrupted trials with additional visibility
 changes. A still interval may include the minute update.
+
+### Keyboard commands
+
+The focused webview sends named commands to the same dispatcher as the
+menu. Clock and Keep on top modify an open Settings draft. With Settings
+closed, the native dispatcher updates just the selected field. Quit goes
+through the Settings close decision when the editor is open.
+
+Only Rust calls the Tauri global shortcut plugin. It registers up to two
+explicit Control + Command combinations for Show or hide and Restore
+interaction. Both start empty. The native event handler ignores repeated
+presses until release. Settings stores applied bindings in shortcuts.json.
+A conflict on launch leaves the menu usable and is shown in Shortcuts.

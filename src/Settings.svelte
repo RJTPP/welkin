@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { commands, dispatchKey, globalActions, recordKey } from './shortcuts'
   import { locationRequest } from './location'
   import { onMount, untrack, tick } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -28,7 +29,26 @@
   let saving = $state(false)
   let message = $state('')
 
-  const sections = ['General', 'Location & Time', 'Appearance', 'Window']
+  const sections = ['General', 'Location & Time', 'Appearance', 'Window', ...(native ? ['Shortcuts'] : [])]
+  let bindings = $state(['',''])
+  let originalKeys = $state.raw(['',''])
+  let conflict = $state<boolean[]>([])
+  let available = $state(false)
+  let recording = $state(-1)
+  let keyError = $state('')
+  let quitting = $state(false)
+  const editedKeys = $derived(bindings.some((key,i) => key !== originalKeys[i]))
+
+  function changeCommand(action: string) {
+    if (saving || closing || loading || welcome || confirmClose?.open) return
+    if (action === 'clock') {
+      section = 'Appearance'
+      draft.clock = draft.clock === 'hover' ? 'always' : draft.clock === 'always' ? 'hidden' : 'hover'
+    } else if (action === 'top') {
+      section = 'Window'
+      draft.alwaysOnTop = !draft.alwaysOnTop
+    }
+  }
   let content = $state<HTMLFieldSetElement>()
   let saveButton = $state<HTMLButtonElement>()
   $effect(() => {
@@ -53,7 +73,7 @@
   const validation = $derived(override && (!value.sunrise || !value.sunset)
     ? 'Choose both sunrise and sunset.' : validateSettings(value))
   const summary = $derived(validation ? null : daylightSummary(now, value))
-  const dirty = $derived(!!validation || JSON.stringify(value) !== JSON.stringify(baseline)
+  const dirty = $derived(editedKeys || !!validation || JSON.stringify(value) !== JSON.stringify(baseline)
     || size !== 0 || pendingInteraction || clickThrough !== initialClickThrough
     || (initialAutostart !== undefined && autostart !== initialAutostart))
 
@@ -100,6 +120,16 @@
 
   onMount(() => {
     let disposed = false
+    const capture = native ? listen<string>('welkin:capture', e => {
+      if (recording >= 0) acceptKey(e.payload)
+    }).catch(() => undefined) : undefined
+    const command = native ? listen<string>('welkin:command', e => changeCommand(e.payload)).catch(() => undefined) : undefined
+    const quit = native ? listen('welkin:quit', () => {
+      if (saving || closing || confirmClose?.open) return
+      recording = -1
+      quitting = true
+      requestClose()
+    }).catch(() => undefined) : undefined
     const preset = native ? listen('welkin:preset', () => { size = 0 }).catch(() => undefined) : undefined
     const wake = native ? listen('welkin:ambient', lookup.resume).catch(() => undefined) : undefined
     const clock = setInterval(() => { now = new Date() }, 60000)
@@ -122,6 +152,15 @@
         if (disposed) return stop?.()
         unlisten = stop
         await refreshInteraction()
+        try {
+          const [keys, inactive] = await invoke<[string[],boolean[]]>('bindings')
+          originalKeys = keys
+          bindings = [...keys]
+          conflict = inactive
+          available = true
+        } catch {
+          available = false
+        }
         if (import.meta.env.PROD) {
           initialAutostart = await isEnabled().catch(() => undefined)
           autostart = initialAutostart ?? false
@@ -136,6 +175,9 @@
       void onClose?.then(stop => stop?.())
       preview?.()
       lookup.cancel()
+      void capture?.then(stop => stop?.())
+      void command?.then(stop => stop?.())
+      void quit?.then(stop => stop?.())
       void preset?.then(stop => stop?.())
       void wake?.then(stop => stop?.())
       disposed = true
@@ -176,16 +218,39 @@
     void finish(false)
   }
 
+  $effect(() => {
+    if (native) void invoke('capture_binding', { active: recording >= 0 }).catch(() => {})
+  })
+
+  function acceptKey(key?: string) {
+      if (!key) keyError = 'Use Control and Command with a letter or number.'
+      else if (key === bindings[1-recording]) keyError = 'Choose different shortcuts for each action.'
+      else {
+        bindings[recording] = key
+        keyError = ''
+        recording = -1
+      }
+  }
+
   function keydown(event: KeyboardEvent) {
     if (event.isComposing || confirmClose?.open) return
-    const cmd = event.metaKey && !event.altKey && !event.shiftKey
+    if (recording >= 0) {
+      if (event.key === 'Tab') { recording = -1; return }
+      event.preventDefault()
+      if (event.key === 'Escape') { recording = -1; keyError = ''; return }
+      if (['Meta','Control','Alt','Shift'].includes(event.key)) return
+      const key = recordKey(event)
+      acceptKey(key)
+      return
+    }
+    const cmd = !event.ctrlKey && event.metaKey && !event.altKey && !event.shiftKey
     if (event.key === 'Escape' || (cmd && event.key === 'w')) {
       event.preventDefault()
       requestClose()
     } else if (cmd && event.key === 's') {
       event.preventDefault()
-      if (dirty) void apply(false)
-    }
+      if (dirty && !event.repeat) void apply(false)
+    } else if (native) dispatchKey(event)
   }
 
   async function apply(exit: boolean) {
@@ -251,6 +316,18 @@
           return
         }
       }
+      if (editedKeys) {
+        try {
+          await invoke('bindings',{keys:[...bindings]})
+          originalKeys = [...bindings]
+          conflict = []
+          keyError = ''
+        } catch (error) {
+          section = 'Shortcuts'
+          message = 'Other settings applied. ' + (typeof error === 'string' ? error : 'Could not save shortcuts.')
+          return
+        }
+      }
       if (exit) await finish(true)
       else {
         savedHint = true
@@ -279,20 +356,23 @@
         try {
           await completeSetup()
         } catch {
+          quitting = false
           closing = false
           message = 'Could not remember setup. Choose Cancel to close anyway. Setup may return next time.'
           return
         }
       }
-      await close(saved)
+      if (quitting) await invoke('confirm_quit')
+      else await close(saved)
     } catch {
+      quitting = false
       closing = false
       message = 'Could not finish closing Settings. Try again.'
     }
   }
 </script>
 
-<svelte:window onfocus={lookup.resume} onkeydown={keydown} />
+<svelte:window onfocus={lookup.resume} onblur={() => recording = -1} onkeydown={keydown} />
 <svelte:document onvisibilitychange={lookup.resume} />
 
 <form aria-label="Welkin settings" novalidate onsubmit={event => { event.preventDefault(); void apply(false) }}>
@@ -402,6 +482,38 @@
       </label>
       <label class="option"><input type="checkbox" bind:checked={draft.motion}/> Animate the scene</label>
       <p>Reduce Motion always takes priority. The sky still follows the time.</p>
+    {:else if section === 'Shortcuts'}
+      <h2>Global shortcuts</h2>
+      <p>Optional, even when another app is active. The menu bar also offers Restore interaction.</p>
+      {#if available}
+        <p>Record Control + Command and a letter or number. Escape cancels.</p>
+        {#each globalActions as action,i}
+          <div class="binding">
+            <strong>{action}</strong>
+            {#if conflict[i]}<p role="alert">The saved shortcut for {action} is unavailable. Change it or clear it, then Apply.</p>{/if}
+            <span id={'binding-' + i} class="sr-only" role="status">
+              {recording === i ? 'Press keys now. Escape cancels.' : bindings[i]?.replaceAll('+',' + ') || 'Unassigned'}
+            </span>
+            <button type="button" aria-label={'Record ' + action} aria-describedby={'binding-' + i}
+              onblur={() => recording = -1}
+              onclick={e => { e.currentTarget.focus(); recording = i; keyError = '' }}>
+              {recording === i ? 'Press keys…' : bindings[i]?.replaceAll('+',' + ') || 'Record'}
+            </button>
+            <button type="button" disabled={!bindings[i]} aria-label={'Clear ' + action}
+              onclick={() => { bindings[i] = ''; keyError = '' }}>Clear</button>
+          </div>
+        {/each}
+        <button type="button" class="clear" onclick={() => { bindings = ['','']; keyError = '' }}>Reset shortcuts</button>
+        {#if keyError}<p role="alert">{keyError}</p>{/if}
+      {:else}
+        <p>Global shortcuts are unavailable here.</p>
+      {/if}
+      <h2>While using Welkin</h2>
+      {#each Object.entries(commands) as [key,entry]}
+        <div class="binding"><span>{entry[1]}</span><kbd>⌘{key.toUpperCase()}</kbd></div>
+      {/each}
+      <div class="binding"><span>Apply changes</span><kbd>⌘S</kbd></div>
+      <div class="binding"><span>Close Settings</span><kbd>⌘W or Escape</kbd></div>
     {:else if section === 'Window'}
       <h2>Window</h2>
       {#if native}
@@ -459,11 +571,11 @@
   </footer>
 </form>
 
-<dialog bind:this={confirmClose} aria-label="Discard changes">
+<dialog bind:this={confirmClose} aria-label="Discard changes" oncancel={() => quitting = false}>
   <h2>Discard changes?</h2>
   <p>Your last applied settings will be kept.</p>
-  <button onclick={() => confirmClose?.close()}>Keep editing</button>
-  <button onclick={() => { confirmClose?.close(); dismiss() }}>Discard</button>
+  <button onclick={() => { quitting = false; confirmClose?.close() }}>Keep editing</button>
+  <button onclick={() => { confirmClose?.close(); dismiss() }}>{quitting ? 'Discard and quit' : 'Discard'}</button>
 </dialog>
 
 <style>
@@ -503,6 +615,10 @@
   :global(dialog) form { height: min(580px, 92dvh) }
   dialog { border: 1px solid var(--line); border-radius: 12px; padding: 20px }
   dialog::backdrop { background: #14132155 }
+  .sr-only { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  .binding { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 }
+  .binding strong { width: 100% }
+  kbd { margin-left: auto }
   nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line) }
   nav button { font-size: 12px; background: transparent; border: none; min-width: 0; padding: 6px 8px }
   nav button[aria-pressed=true] { background: var(--accent); color: var(--action) }

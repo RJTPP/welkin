@@ -6,6 +6,7 @@
   import { attachWindow } from './renderer/window'
   import { skyLabel } from './scene/time'
   import { defaultSettings, readSettings, needsSetup, type Appearance } from './settings'
+  import { dispatchKey } from './shortcuts'
   import Preview from './Preview.svelte'
   import Settings from './Settings.svelte'
 
@@ -145,6 +146,7 @@
             ['welkin:preview-end', () => { previewAppearance(); void configure() }],
             ['welkin:settings', () => void configure()],
             ['welkin:interaction', () => void refreshInteraction()],
+            ['welkin:command-error', () => { notice = 'Could not change settings.' }],
             ['welkin:interaction-error', () => { notice = 'Interaction restored. Could not save the change.' }],
           ] as const) {
             const stop = await listen(event, callback)
@@ -166,6 +168,7 @@
       restoreOpacity()
       if (!document.hidden) void refreshInteraction()
     }
+    if (desktop) window.addEventListener('keydown', dispatchKey)
     window.addEventListener('focus', recheckInteraction)
     window.addEventListener('pointerenter', recheckInteraction, true)
     window.addEventListener('resize', restoreOpacity)
@@ -198,6 +201,7 @@
     }
     return () => {
       listeners.forEach(stop => stop())
+      window.removeEventListener('keydown', dispatchKey)
       window.removeEventListener('focus', recheckInteraction)
       window.removeEventListener('pointerenter', recheckInteraction, true)
       window.removeEventListener('resize', restoreOpacity)

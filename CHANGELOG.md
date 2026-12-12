@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use ⌘1, ⌘2 and ⌘3 for window sizes, ⌘K for the clock and ⌘T for Keep on top.
+  Assign optional global controls in Settings → Shortcuts.
+
 - Add optional first-run setup, a daylight summary and live previews for
   clock, opacity, animation and size. Apply keeps Settings open.
 

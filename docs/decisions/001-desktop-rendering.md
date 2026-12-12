@@ -1,6 +1,7 @@
 # 001 · Desktop and rendering stack
 
-Accepted on 2026-12-12. Implementation and profiling are pending.
+Accepted on 2026-12-12. The Mac app and desktop benchmark are implemented.
+Energy use and GPU execution time still need device measurements.
 
 Welkin needs a lightweight desktop window that can blend illustrated
 layers throughout the day. The scene should also be easy to inspect at

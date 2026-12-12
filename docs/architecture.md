@@ -27,7 +27,8 @@ overrides use local wall time. With coordinates, solar altitude remains
 defined through polar seasons even when there is no sunrise or sunset.
 
 See [the desktop and rendering decision](decisions/001-desktop-rendering.md)
-for the trade-offs and validation needed.
+and [lighting the river scene](decisions/002-scene-lighting.md) for the
+trade-offs and validation needed.
 
 ## Desktop benchmark
 

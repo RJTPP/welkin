@@ -10,3 +10,4 @@ Link a replacement record when a decision changes. Update the architecture
 overview to reflect the current design.
 
 - [001 · Desktop and rendering stack](001-desktop-rendering.md)
+- [002 · Lighting the river scene](002-scene-lighting.md)

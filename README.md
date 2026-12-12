@@ -58,10 +58,11 @@ decimals and stored on this Mac when you save. Refresh them after travel. Choose
 The sky calculation works offline. The optional device fix depends on macOS
 Location Services. If you decline access, the manual controls still work.
 
-You can set both sunrise and sunset to override solar timing, including
-daylight through midnight. Leave the time zone blank to follow your Mac
-or choose a fixed zone for the clock and daylight hours. Changing zones
-doesn't update coordinates.
+The clock and the default 06:00–18:00 schedule follow your Mac's time
+zone unless you choose a fixed one. With saved coordinates, the sun
+follows that location even if the clock changes zones. To override
+either schedule, set both sunrise and sunset in the clock's time zone.
+Daylight can extend through midnight.
 The moon phase follows the date. Without coordinates, its path is approximate.
 
 Clouds drift slowly, sunlight shimmers on the river and groups of windows

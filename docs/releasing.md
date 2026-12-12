@@ -1,15 +1,32 @@
-# Testing a Mac package
+# Welkin for Mac · Private beta
 
-These steps produce a local test build with an ad hoc signature. Keep the
-app and disk image on the build Mac. They have no Developer ID signature
-or notarization. If macOS refuses a launch, stop and check the build.
-Leave system security settings in place.
+The beta targets Apple silicon. The app carries an ad hoc signature.
+The disk image is unsigned. Neither has Apple notarization. macOS may
+block a downloaded copy. If that happens, keep your security settings
+in place and [build from source](../README.md#build-from-source).
+See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+## Verify a download
+
+Download the DMG and `SHA256SUMS` from the same trusted prerelease.
+In the folder containing the two files, run these commands for beta 1.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+hdiutil verify Welkin_0.1.0-beta.1_aarch64.dmg
+```
+
+Stop if either check fails. A matching checksum detects a changed
+download. It cannot establish the publisher’s identity. Continue with
+[installation](#install-and-try-the-window) if both checks succeed.
 
 ## Build and verify
 
 Use an Apple silicon Mac with Git, Python 3.11+, the
 [desktop build tools](../README.md#build-from-source) and the disk image
-tools included with macOS. Install locked dependencies and run the
+tools included with macOS. The Rust standard library credits require
+the `rust-docs` component. Install it with `rustup component add rust-docs`
+if missing. Install locked dependencies and run the
 [local checks](../CONTRIBUTING.md#local-checks) first. Use a clean checkout at
 the commit you want to test.
 
@@ -40,10 +57,22 @@ plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and both version fields matching `package.json`. Record
-the full commit, tool versions, build Mac, file sizes and checksums for
-each run. Disk image hashes can differ between builds. Inspect the
+version of 13.3 and numeric Mac versions. For `0.1.0-beta.1`, Finder
+shows version `0.1.0` and build `1`. The DMG name retains the full beta
+version. Record the full commit, tool versions, build Mac, file sizes
+and checksums for each run. Disk image hashes can differ between builds. Inspect the
 mounted contents, metadata and credits separately.
+
+## Credits
+
+In Finder, choose **Show Package Contents** on Welkin.app and open
+`Contents/Resources/credits`. The packaged app carries Welkin’s MIT
+license, dependency notices in `ThirdParty.txt` and Rust standard library
+credits in `Rust-library.html`. The [collector](../scripts/notices.py)
+uses the locked Mac Cargo graph and installed production pnpm tree.
+It includes build dependencies and groups identical license texts.
+Review these files when dependencies change, especially packages whose
+published archives omit a license. Verify the source links for MPL code.
 
 ## Install and try the window
 
@@ -86,17 +115,25 @@ support folder above to the Trash after checking the path. A private
 backup will still contain its own copy. Browser preview preferences are
 separate and can be cleared in the browser's site data.
 
-## Before any distribution
+## Prepare a private prerelease
 
-- Confirm the supported OS range on hardware, including the oldest
-  claimed version, external displays and a full day on battery and power.
-  Record failures and limitations in the [release notes](../CHANGELOG.md).
-- Review the full source history, package, image metadata and captures
-  for private information. Include the [MIT license](../LICENSE) for the
-  code and [artwork](artwork.md). Supply applicable third-party licenses, credits and source
-  information with the distribution.
-- Build the approved revision again in a separate distribution process.
-  Follow Apple's [Mac distribution guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
-  for signing and notarization. Repeat installation, upgrade, rollback
-  and removal on the final artifact on a clean Mac. Regenerate checksums
-  after the last change.
+1. Review the source history, captures, image metadata and package for
+   private data. Review bundled notices and [release notes](../CHANGELOG.md).
+2. After the approved merge to `main`, wait for CI and rerun the full
+   local checks. Build from that exact clean commit. Verify the DMG,
+   inspect the mounted app and test installation on a separate account.
+3. Create a draft GitHub prerelease for `v0.1.0-beta.1` at that commit.
+   Attach only the matching DMG and `SHA256SUMS`. Include the ad hoc
+   signature warning, hardware limits and outstanding tests in the notes.
+4. Check repository visibility and tester access before publication.
+   Test the downloaded files on a separate Mac. Record any launch block
+   and keep the source build available.
+
+## Before wider distribution
+
+Test the oldest claimed system, external displays, real sleep and wake,
+location permissions, login startup and a full day on battery and power.
+Record limitations. Follow Apple’s [Mac distribution guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+for Developer ID signing and notarization in a separate distribution
+build. Repeat installation, upgrade, rollback and removal on a clean Mac.
+Regenerate checksums after the last change.

@@ -50,7 +50,8 @@ corners, shadow and resize handles. The main webview occupies the full
 edges on drag release, the window settles 16 points inside the visible
 work area. AppKit restores saved frames. Display and resize notifications
 trigger a new fit. The existing native status check also catches changes
-to available space, such as moving the Dock.
+to available space, such as moving the Dock. When WebGL is unavailable,
+the visible clock tick handles that check once a minute.
 
 The menu manages recovery independently of the scene. Native code applies
 mouse pass-through only after menu setup succeeds and keeps that choice in
@@ -58,7 +59,9 @@ a separate local store. The scene can change its own opacity. It cannot
 turn on click-through. Settings reads the actual mode on open and after
 menu recovery. Old preference files default to full opacity. Menu recovery
 restores input before saving the change, so a write failure leaves the
-scene usable for the current session.
+scene usable for the current session. Settings flags any pending write
+and retries on the next save. Focus and pointer entry refresh the mode
+if the scene missed a recovery notification.
 
 ## Desktop benchmark
 

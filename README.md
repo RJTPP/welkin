@@ -15,7 +15,8 @@ outside has changed.
 Welkin targets Apple Silicon Macs with macOS 13.3 or later. Hover over the
 scene or focus its controls to see the clock and Settings. Closing the
 scene hides it. Use the sunrise icon in the menu bar to show it again,
-open Settings or quit.
+open Settings or quit. If the menu cannot load, click-through stays off.
+Use the Dock icon to bring back the window.
 
 Drag the scene to move it. Release near a corner to snap into place.
 Drag away to detach. Resize from an edge or choose **100%**, **70%** or

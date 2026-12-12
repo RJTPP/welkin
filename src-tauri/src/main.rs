@@ -102,9 +102,10 @@ fn main() {
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"
             {
-                if !window.state::<interaction::Interaction>().menu {
-                    window.app_handle().exit(0);
-                } else if window.hide().is_ok() {
+                // The normal Dock icon handles reopen when the menu failed.
+                if (cfg!(target_os = "macos") || window.state::<interaction::Interaction>().menu)
+                    && window.hide().is_ok()
+                {
                     api.prevent_close();
                 }
             }

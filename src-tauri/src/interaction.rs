@@ -8,6 +8,7 @@ use tauri_plugin_store::StoreExt;
 pub struct Interaction {
     pub menu: bool,
     enabled: AtomicBool,
+    pending: AtomicBool,
 }
 
 impl Interaction {
@@ -33,6 +34,7 @@ pub fn initialize(app: &AppHandle, menu: bool) {
     app.manage(Interaction {
         menu,
         enabled: AtomicBool::new(false),
+        pending: AtomicBool::new(false),
     });
     if !menu || cfg!(feature = "benchmark") {
         return;
@@ -82,6 +84,11 @@ fn change(app: &AppHandle, enabled: bool) -> Result<(), String> {
     if result.is_err() && enabled {
         apply(app, false)?;
     }
+    // A failed recovery is effective in memory. Settings must still retry
+    // the disk write, including when it is reopened during this session.
+    app.state::<Interaction>()
+        .pending
+        .store(result.is_err(), Ordering::Relaxed);
     let _ = app.emit("welkin:interaction", ());
     result.map_err(|_| "Interaction restored, but the change could not be saved.".into())
 }
@@ -103,7 +110,11 @@ pub fn restore(app: &AppHandle) -> tauri::Result<()> {
 
 #[tauri::command]
 pub fn interaction_state(state: tauri::State<'_, Interaction>) -> BTreeMap<&'static str, bool> {
-    BTreeMap::from([("available", state.menu), ("enabled", state.enabled())])
+    BTreeMap::from([
+        ("available", state.menu),
+        ("enabled", state.enabled()),
+        ("pending", state.pending.load(Ordering::Relaxed)),
+    ])
 }
 
 #[tauri::command]

@@ -20,12 +20,10 @@
   let settings = $state.raw(defaultSettings)
   let scene = $state.raw<ReturnType<typeof attachWindow>>()
   let clickThrough = $state(false)
-  let hasMenu = $state(true)
   let overArt = $state(false)
   let focused = $state(false)
   let interactionRevision = 0
   const faded = $derived(settings.fadeOnHover && overArt && !focused && !clickThrough && !editing && !notice && !failure)
-  const closeLabel = $derived(hasMenu ? 'Hide window' : 'Close window')
   let revision = 0
   let preview = $state.raw<Date>()
   let now = $state.raw(new Date())
@@ -42,7 +40,6 @@
       const state = await invoke<{ available: boolean; enabled: boolean }>('interaction_state')
       if (id !== interactionRevision) return
       clickThrough = state.enabled
-      hasMenu = state.available
       overArt = false
     } catch {
       notice = 'Could not check window interaction.'
@@ -58,8 +55,15 @@
     overArt = Math.min(x, y, canvas.clientWidth - x, canvas.clientHeight - y) > 9
   }
 
-  function drag(event: PointerEvent) {
+  // The OS stops delivering pointer events during click-through. A new
+  // entry or focus can therefore recover from a missed menu notification.
+  function recheckInteraction() {
+    if (clickThrough) void refreshInteraction()
+  }
+
+  async function drag(event: PointerEvent) {
     restoreOpacity()
+    if (clickThrough) await refreshInteraction()
     if (desktop && !clickThrough && event.button === 0) {
       void desktop.startDragging().catch(() => { notice = 'Could not move the window.' })
     }
@@ -144,6 +148,8 @@
       restoreOpacity()
       if (!document.hidden) void refreshInteraction()
     }
+    window.addEventListener('focus', recheckInteraction)
+    window.addEventListener('pointerenter', recheckInteraction, true)
     window.addEventListener('resize', restoreOpacity)
     document.addEventListener('visibilitychange', reveal)
 
@@ -152,6 +158,9 @@
       clearTimeout(timer)
       if (document.hidden) return
       now = new Date()
+      // The static fallback has no rendering loop or native status poll.
+      // Keep its placement reachable if the Dock moves without a notification.
+      if (failure && desktop) void invoke('ambient_state').catch(() => {})
       timer = window.setTimeout(updateClock, 60_000 - Date.now() % 60_000)
     }
     updateClock()
@@ -159,6 +168,8 @@
     window.addEventListener('pageshow', updateClock)
     return () => {
       listeners.forEach(stop => stop())
+      window.removeEventListener('focus', recheckInteraction)
+      window.removeEventListener('pointerenter', recheckInteraction, true)
       window.removeEventListener('resize', restoreOpacity)
       document.removeEventListener('visibilitychange', reveal)
       clearTimeout(timer)
@@ -191,7 +202,7 @@
           </svg>
         </button>
         {#if desktop}
-          <button type="button" title={closeLabel} aria-label={closeLabel} onclick={() => desktop?.close()}>
+          <button type="button" title="Hide window" aria-label="Hide window" onclick={() => desktop?.close()}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
           </button>
         {/if}

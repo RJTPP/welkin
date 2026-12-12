@@ -16,6 +16,7 @@
   let initialAutostart = $state<boolean>()
   let clickThrough = $state(false)
   let initialClickThrough = $state(false)
+  let pendingInteraction = $state(false)
   let canChangeInteraction = $state(false)
   let unlisten: UnlistenFn | undefined
   let interactionRevision = 0
@@ -30,8 +31,9 @@
     const revision = ++interactionRevision
     canChangeInteraction = false
     try {
-      const state = await invoke<{ available: boolean; enabled: boolean }>('interaction_state')
+      const state = await invoke<{ available: boolean; enabled: boolean; pending: boolean }>('interaction_state')
       if (revision !== interactionRevision) return
+      pendingInteraction = state.pending
       initialClickThrough = state.enabled
       clickThrough = state.enabled
       canChangeInteraction = state.available && !!unlisten
@@ -115,14 +117,22 @@
       saving = false
       return
     }
-    if (canChangeInteraction && clickThrough !== initialClickThrough) {
+    if (pendingInteraction && !canChangeInteraction) {
+      message = 'Preferences saved. Reopen Settings to retry saving click-through.'
+      saving = false
+      return
+    }
+    if (canChangeInteraction && (pendingInteraction || clickThrough !== initialClickThrough)) {
       const enabled = clickThrough
       try {
         await invoke('set_click_through', { enabled })
+        pendingInteraction = false
         initialClickThrough = enabled
       } catch {
         await refreshInteraction()
-        message = 'Preferences saved. Could not update click-through. Login was unchanged.'
+        message = pendingInteraction
+          ? 'Click-through is off for this session. Save again to keep it off after restart. Login was unchanged.'
+          : 'Preferences saved. Could not update click-through. Login was unchanged.'
         saving = false
         return
       }
@@ -221,6 +231,8 @@
       <p id="interaction-hint">
         {#if !canChangeInteraction && !loading}
           Click-through is unavailable. Check the Welkin menu or reopen Settings.
+        {:else if pendingInteraction && !clickThrough}
+          Click-through is off for now. Save to keep it off after restart.
         {:else if clickThrough}
           Hover actions and fading pause. Choose <strong>Restore interaction</strong> in the Welkin menu bar to use the window again.
         {:else}

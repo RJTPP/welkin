@@ -43,6 +43,22 @@ function orbitPhase(date: Date) {
   return a + (delta - Math.round(delta)) * (time - start) / interval
 }
 
+function smoothstep(low: number, high: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - low) / (high - low)))
+  return t * t * (3 - 2 * t)
+}
+
+// Elevation is in degrees. The illustrated sun travels from left to right,
+// so dawn and dusk can use different palettes at the same elevation.
+export function lightingAt(elevation: number, sunX: number) {
+  return {
+    day: smoothstep(3, 24, elevation),
+    night: 1 - smoothstep(-15, -3, elevation),
+    morning: 1 - smoothstep(0.35, 0.65, sunX),
+    lamps: 1 - smoothstep(-4, 7, elevation),
+  }
+}
+
 export function skyAt(date: Date, settings: Settings) {
   const { latitude, longitude } = settings
   const { phase } = getMoonIllumination(date)
@@ -69,9 +85,11 @@ export function skyAt(date: Date, settings: Settings) {
     ? Math.sin(moon.azimuth) * Math.cos(moon.altitude)
     : -Math.cos(lunarAngle)
 
+  const sunX = 0.5 + 0.165 * sun.eastWest
   return {
+    ...lightingAt(sun.elevation, sunX),
     elevation: sun.elevation,
-    sunX: 0.5 + 0.165 * sun.eastWest,
+    sunX,
     sunY: 0.594 - 0.48 * Math.sin(sun.elevation * radians),
     moonX: 0.5 + 0.25 * moonOffset,
     moonY: 0.594 - 0.46 * moonHeight,

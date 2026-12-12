@@ -6,7 +6,7 @@ implementing them.
 
 ## Local checks
 
-Follow the [setup instructions](README.md#run-the-prototype) first.
+Follow the [setup instructions](README.md#build-from-source) first.
 Run from the repository root with Python 3 and Git.
 
 ```sh

@@ -1,114 +1,142 @@
-# Welkin
+<h1 align="center"><img src="src-tauri/icons/icon.png" width="64" align="absmiddle" alt=""> Welkin</h1>
 
-*A window, for a room that has none.*
+<p align="center">
+  <strong>A window for a room that has none.</strong><br>
+  An illustrated skyline that follows your day.
+</p>
 
-Welkin is a small desktop window overlooking an illustrated city. The sky
-follows the local day. As the sun drops, warm light falls across the desk,
-the skyline fades into blue, and windows across the city begin to glow.
+<p align="center">
+  <sub>macOS · Apple silicon · Works offline · <a href="LICENSE">MIT code</a></sub>
+</p>
 
-The idea is simple. Even when you're hours into a task in a room with no
-view, a glance at the corner of your screen should tell you how the light
-outside has changed.
+<p align="center">
+  <a href="#build-from-source"><strong>Build from source</strong></a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-| Dawn · 06:08 | Noon · 12:00 | Evening · 17:45 | Night · 23:59 |
-| --- | --- | --- | --- |
-| ![A pale sunrise behind the hills](docs/images/window-dawn.png) | ![Blue sky and light on the open notebook](docs/images/window-noon.png) | ![Pink sunset over the bridge](docs/images/window-evening.png) | ![Moonlight and a pool of lamplight on the desk](docs/images/window-night.png) |
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/images/river-day.avif">
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/images/river-day.webp">
+    <img src="docs/images/river-evening.png" width="600" alt="A river city at sunset, seen from a desk with an open notebook.">
+  </picture>
+  <br>
+  <sub><a href="docs/images/river-day.avif">Watch a day in 16 seconds</a> · <a href="docs/artwork.md">How it’s drawn</a></sub>
+</p>
 
-These [browser captures](docs/artwork.md) show the illustration at the
-smallest window size, 240 × 160 points.
+You sit down to work in the morning. Hours later, you notice a stripe of
+gold across the notebook. The sun is almost behind the hills.
 
-**In development.** Welkin targets Apple silicon Macs running macOS 13.3
-or later. Local testing has been on macOS 27.2.1. Earlier versions,
-Intel Macs, Windows and Linux are unverified. There is no public download.
+Welkin keeps that view in a corner of your Mac. Clouds drift over the
+river, the shadow of the cup moves across the desk, and windows light up
+one by one. A glance tells you how late it's getting, even with the clock
+hidden.
 
-## Using the window
+## A day at the window
 
-Hover over the scene or focus its controls to see the clock and Settings.
-The clock can also stay visible or hidden. Closing the
-scene hides it. Use the sunrise icon in the menu bar to show it again,
-open Settings or quit. If the menu cannot load, click-through stays off.
-Use the Dock icon to bring back the window.
+| Dawn · 06:08 | Noon · 12:00 |
+| :---: | :---: |
+| ![First light above the hills](docs/images/window-dawn.png) | ![Blue sky and sunlight on the notebook](docs/images/window-noon.png) |
+| **Evening · 17:45** | **Night · 23:59** |
+| ![Pink clouds over the bridge](docs/images/window-evening.png) | ![Moonlight above the city and lamplight on the desk](docs/images/window-night.png) |
 
-Drag the scene to move it. Release near a corner to snap into place.
-Drag away to detach. Resize from an edge or choose **100%**, **70%** or
-**50%** from the menu bar. Welkin remembers the position and size.
+These [browser captures](docs/artwork.md) show the smallest window size,
+240 × 160 points. In the app, the scene changes in real time.
 
-Hiding or fully covering the scene pauses drawing. On battery, visible
-motion runs at a lower frame rate. Reduce Motion and five minutes of
-inactivity pause the animation while daylight continues to update each
-minute. After sleep, the sky picks up at the current time.
+**Start anywhere.** Without setup, the sun rises at 06:00 and sets at
+18:00. The moon's phase follows the date. Its path is approximate until
+you add coordinates.
 
-The window stays on top by default. Two optional settings help when it
-covers your work.
+**Follow your local sky.** In Settings, enter coordinates or choose
+**Use my location** once. The sun and moon follow that place until you
+update it, even if you travel. The clock follows your Mac unless you
+choose a fixed time zone.
 
-- **Fade on hover** dims the scene under the pointer. Move to a control
-  or start dragging to restore full opacity.
-- **Click-through** sends clicks to the app behind Welkin and pauses
-  hover controls and fading. Choose **Restore interaction** in the menu
-  bar to bring the scene back, even after hiding it or restarting Welkin.
-  Settings stays interactive.
+**Set your own hours.** Enter both sunrise and sunset to override the
+solar schedule. These times and the default hours use the clock's time
+zone. Daylight can extend through midnight.
 
-## Local daylight
+## On your desktop
 
-Without setup, Welkin follows 06:00–18:00 daylight in your local time zone.
-In Settings, choose **Use my location** for a one-time fix or enter coordinates
-manually for local sun and moon positions. Coordinates are rounded to two
-decimals and stored on this Mac when you save. Refresh them after travel. Choose
-**Clear coordinates** and save to remove them.
-The sky calculation works offline. The optional device fix depends on macOS
-Location Services. If you decline access, the manual controls still work.
+- **Make it fit.** Drag the scene near a corner to snap it into place.
+  Drag away to detach. Resize from an edge or pick **100%**, **70%** or
+  **50%** from the menu bar. Welkin remembers the size and position.
+- **Check the time.** Hover or focus the controls to see the clock and
+  Settings. The clock can also stay visible or hidden.
+- **Work through the window.** Welkin stays on top by default. **Fade on
+  hover** dims the view under the pointer. **Click-through** sends clicks
+  to the app behind it and pauses fading and hover controls.
+- **Bring it back.** Closing the window hides it. Use the sunrise icon in
+  the menu bar to show it, open Settings or quit. Choose **Restore
+  interaction** to turn off click-through, even after a restart.
+  If the menu fails to load, click-through stays off and the Dock icon
+  brings the window back.
 
-The clock and the default 06:00–18:00 schedule follow your Mac's time
-zone unless you choose a fixed one. With saved coordinates, the sun
-follows that location even if the clock changes zones. To override
-either schedule, set both sunrise and sunset in the clock's time zone.
-Daylight can extend through midnight.
-The moon phase follows the date. Without coordinates, its path is approximate.
+Welkin stops drawing when hidden or fully covered and slows down on
+battery. With **Reduce Motion** or after five idle minutes, decorative
+motion pauses while the sky and clock still update each minute. After
+sleep, the scene catches up to the current time. Without WebGL 2, the
+clock continues over a still sunset.
 
-Clouds drift slowly, sunlight shimmers on the river and groups of windows
-light up as evening falls. If WebGL 2 is unavailable, the window shows a
-still sunset and the clock keeps updating.
+## Privacy
 
-The Mac app saves your choices under
-`~/Library/Application Support/app.welkin.desktop/`. The files can contain
-your location. Keep them private. See the [installation guide](docs/releasing.md)
-for startup, backups and removal.
+The sky works offline. Only **Use my location** asks macOS Location
+Services for a one-time fix. You can decline and still use all the manual
+controls.
 
-## Run the prototype
+Welkin rounds coordinates to two decimal places and stores them on your
+Mac when you save. Choose **Clear coordinates** and **Save** to remove
+them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
+private. The [installation guide](docs/releasing.md) covers backups,
+login startup and removal.
 
-The local build used Node.js 26 and pnpm 11.2.2. The desktop app also
-needs Rust 1.94+ and Xcode with first-launch setup completed. The first
-build downloads dependencies.
+## Build from source
+
+Welkin is in development. There is no public download yet. The desktop
+app targets Apple silicon Macs with macOS 13.3 or later. Local testing
+has covered macOS 27.2.1. Earlier versions remain unverified.
+
+Use Node.js 26, pnpm 11.2.2, Rust 1.94+ and Xcode with first-launch
+setup complete. From the repository root, run the following commands.
+The first build downloads dependencies.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-For a standalone app and disk image, use the
-[local packaging guide](docs/releasing.md). It requires a clean Git checkout, Python 3.11+
-and an Apple silicon Mac. The package is for testing on your Mac only.
+For a standalone app and disk image, follow the
+[local packaging guide](docs/releasing.md). The packaging script needs
+Python 3.11+ and a clean Git checkout. The ad hoc build is for local
+testing only.
 
-```sh
-python3 scripts/package_macos.py
-```
+<details>
+<summary>Try the scene in a browser</summary>
 
-For the browser preview, run `pnpm dev` on its own and open
-[localhost:1420](http://localhost:1420). Scrub the time, select a date
-or choose **Use clock** to follow the computer's time. The slider uses
-the device time zone. The scene and clock use the selected preferences.
-Use **Motion** to set the cloud and water position independently. Choose
-**Play** to animate it or **Freeze** to pause in place. Play is unavailable
-with Reduce Motion enabled. Browser settings stay in the browser.
-Desktop builds omit these preview controls.
+With Node.js and pnpm installed, run `pnpm install --frozen-lockfile`
+and `pnpm dev`, then open [localhost:1420](http://localhost:1420).
+Run the browser preview and `pnpm tauri dev` separately.
+
+Choose a date and drag **Local time** or select **Use clock**. The
+slider uses the device time zone. The scene and clock use the selected
+preferences. Drag **Motion** to position the clouds and reflections
+independently. **Play** animates the scene and **Freeze** holds it in
+place. Reduce Motion disables playback.
+
+Preview settings stay in the browser. The desktop app omits these controls.
+
+</details>
 
 ## Project guide
 
-- [Vision](docs/vision.md) and [design principles](docs/design-principles.md)
-- [Architecture](docs/architecture.md) and [decision records](docs/decisions/README.md)
-- [Artwork](docs/artwork.md) and [roadmap](docs/roadmap.md)
-- [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md) and [agent instructions](AGENTS.md)
+- [Vision](docs/vision.md) · [Design principles](docs/design-principles.md) · [Roadmap](docs/roadmap.md)
+- [Architecture](docs/architecture.md) · [Decision records](docs/decisions/README.md) · [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
 
-The proposed code license is MIT. Both the code license and separate
-artwork terms are pending.
+## License and artwork
+
+The code is licensed under [MIT](LICENSE). The two paintings were
+generated with OpenAI ImageGen. See [Artwork](docs/artwork.md) for
+their origins and how the renderer lights the scene. Separate artwork
+terms are still pending.

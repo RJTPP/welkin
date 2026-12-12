@@ -8,7 +8,7 @@ Leave system security settings in place.
 ## Build and verify
 
 Use an Apple silicon Mac with Git, Python 3.11+, the
-[desktop build tools](../README.md#run-the-prototype) and the disk image
+[desktop build tools](../README.md#build-from-source) and the disk image
 tools included with macOS. Install locked dependencies and run the
 [local checks](../CONTRIBUTING.md#local-checks) first. Use a clean checkout at
 the commit you want to test.

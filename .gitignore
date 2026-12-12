@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+
+# Rust build output
+target/
+
+# Local signing material
+*.p12
+*.pfx
+*.key
+*.pem
+*.mobileprovision

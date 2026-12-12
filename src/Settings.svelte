@@ -2,13 +2,15 @@
   import { locationRequest } from './location'
   import { onMount } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
-  import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+  import { getCurrentWindow } from '@tauri-apps/api/window'
+  import { daylightSummary } from './scene/time'
+  import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event'
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
-  import { defaultSettings, readSettings, saveSettings, validateSettings } from './settings'
+  import { defaultSettings, readSettings, appearance, completeSetup, sanitizeSettings, type Appearance, saveSettings, validateSettings } from './settings'
 
-  let { close }: { close: (saved: boolean) => void | Promise<void> } = $props()
+  let { close, preview }: { preview?: (value?: Appearance) => void; close: (saved: boolean) => void | Promise<void> } = $props()
   const native = isTauri()
-  const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const systemZone = $derived.by(() => { now.getTime(); return Intl.DateTimeFormat().resolvedOptions().timeZone })
   const zones = Intl.supportedValuesOf?.('timeZone') ?? []
   let draft = $state({ ...defaultSettings })
   const hasCoordinates = $derived(draft.latitude != null || draft.longitude != null)
@@ -25,6 +27,54 @@
   let locating = $state(false)
   let saving = $state(false)
   let message = $state('')
+
+  const sections = ['General', 'Location & Time', 'Appearance', 'Window']
+  let section = $state('General')
+  let welcome = $state(native && new URLSearchParams(location.search).has('welcome'))
+  let baseline = $state.raw(defaultSettings)
+  let size = $state(0)
+  let resizing = $state(false)
+  let closing = $state(false)
+  let hintTimer: ReturnType<typeof setTimeout>
+  let savedHint = $state(false)
+  let confirmClose = $state<HTMLDialogElement>()
+  let now = $state(new Date())
+  const value = $derived({
+    ...draft,
+    latitude: draft.latitude ?? null, longitude: draft.longitude ?? null,
+    timeZone: draft.timeZone.trim(),
+    sunrise: override ? draft.sunrise : '', sunset: override ? draft.sunset : '',
+  })
+  const validation = $derived(override && (!value.sunrise || !value.sunset)
+    ? 'Choose both sunrise and sunset.' : validateSettings(value))
+  const summary = $derived(validation ? null : daylightSummary(now, value))
+  const dirty = $derived(!!validation || JSON.stringify(value) !== JSON.stringify(baseline)
+    || size !== 0 || pendingInteraction || clickThrough !== initialClickThrough
+    || (initialAutostart !== undefined && autostart !== initialAutostart))
+
+  $effect(() => {
+    if (loading || welcome || closing) return
+    const paint = appearance(draft)
+    if (native) void emit('welkin:preview', paint).catch(() => { message = 'Preview unavailable.' })
+    else preview?.(paint)
+  })
+
+  async function resize(percent: number, commit = false) {
+    resizing = true
+    try {
+      await invoke('preview_size', { percent, commit })
+      size = commit ? 0 : percent
+    } finally {
+      resizing = false
+    }
+  }
+
+  async function chooseSetup(choice: 'manual' | 'location' | 'skip') {
+    welcome = false
+    if (choice === 'skip') return dismiss()
+    section = 'Location & Time'
+    if (choice === 'location') lookup.start()
+  }
 
   // The menu can restore interaction while Settings is open. Keep this
   // switch separate from the draft so saving other options respects recovery.
@@ -46,9 +96,16 @@
   onMount(() => {
     let disposed = false
     const wake = native ? listen('welkin:ambient', lookup.resume).catch(() => undefined) : undefined
+    const clock = setInterval(() => { now = new Date() }, 60000)
+    const onClose = native ? getCurrentWindow().onCloseRequested(e => {
+      e.preventDefault()
+      if (closing) return
+      requestClose()
+    }).catch(() => undefined) : undefined
     async function init() {
       try {
-        draft = await readSettings()
+        baseline = await readSettings()
+        draft = { ...baseline }
         override = Boolean(draft.sunrise)
       } catch {
         message = 'Could not load settings. Saving will replace them.'
@@ -68,6 +125,10 @@
     }
     void init()
     return () => {
+      clearTimeout(hintTimer)
+      clearInterval(clock)
+      void onClose?.then(stop => stop?.())
+      preview?.()
       lookup.cancel()
       void wake?.then(stop => stop?.())
       disposed = true
@@ -95,87 +156,155 @@
     if (fix) [draft.latitude, draft.longitude] = fix
   })
 
+
+  function requestClose() {
+    if (saving || closing || confirmClose?.open) return
+    if (dirty) confirmClose?.showModal()
+    else dismiss()
+  }
+
   function dismiss() {
     if (saving) return
     lookup.cancel()
     void finish(false)
   }
 
-  async function submit(event: SubmitEvent) {
-    event.preventDefault()
-    if (loading || saving || locating) return
-    const value = {
-      ...draft,
-      latitude: draft.latitude ?? null,
-      longitude: draft.longitude ?? null,
-      timeZone: draft.timeZone.trim(),
-      sunrise: override ? draft.sunrise : '',
-      sunset: override ? draft.sunset : '',
+  function keydown(event: KeyboardEvent) {
+    if (event.isComposing || confirmClose?.open) return
+    const cmd = event.metaKey && !event.altKey && !event.shiftKey
+    if (event.key === 'Escape' || (cmd && event.key === 'w')) {
+      event.preventDefault()
+      requestClose()
+    } else if (cmd && event.key === 's') {
+      event.preventDefault()
+      if (dirty) void apply(false)
+    }
+  }
+
+  async function apply(exit: boolean) {
+    if (resizing || loading || saving || locating || welcome || closing) return
+    if (!dirty) {
+      if (exit) await finish(false)
+      return
     }
     locationMessage = ''
-    message = validateSettings(value)
-    if (message) return
+    message = validation
+    if (message) {
+      section = 'Location & Time'
+      return
+    }
     saving = true
+    savedHint = false
     try {
-      if (await saveSettings(value) === 'refresh-needed') {
-        message = 'Preferences saved. Restart Welkin to refresh the scene. Click-through and login were unchanged.'
-        saving = false
-        return
-      }
-    } catch {
-      message = 'Could not save your preferences. Please try again.'
-      saving = false
-      return
-    }
-    if (pendingInteraction && !canChangeInteraction) {
-      message = 'Preferences saved. Reopen Settings to retry saving click-through.'
-      saving = false
-      return
-    }
-    if (canChangeInteraction && (pendingInteraction || clickThrough !== initialClickThrough)) {
-      const enabled = clickThrough
+      let failure = 'Could not save preferences. Please retry.'
       try {
-        await invoke('set_click_through', { enabled })
-        pendingInteraction = false
-        initialClickThrough = enabled
+        const result = await saveSettings(value)
+        baseline = sanitizeSettings(value)
+        draft = { ...baseline }
+        if (!native) preview?.()
+        if (result === 'refresh-needed') {
+          message = 'Preferences saved. Reopen Welkin to refresh the scene. Other changes are pending.'
+          return
+        }
+        if (size) {
+          failure = 'Preferences saved. Could not apply the window size.'
+          await resize(size, true)
+        }
       } catch {
-        await refreshInteraction()
-        message = pendingInteraction
-          ? 'Click-through is off for this session. Save again to keep it off after restart. Login was unchanged.'
-          : 'Preferences saved. Could not update click-through. Login was unchanged.'
-        saving = false
+        message = failure
         return
       }
-    }
-    if (native && initialAutostart !== undefined && initialAutostart !== autostart) {
-      try {
-        await (autostart ? enable() : disable())
-      } catch {
-        message = 'Settings saved, but the login option could not be changed.'
-        saving = false
+      if (pendingInteraction && !canChangeInteraction) {
+        message = 'Preferences saved. Reopen Settings to retry saving click-through.'
         return
       }
+      if (canChangeInteraction && (pendingInteraction || clickThrough !== initialClickThrough)) {
+        const enabled = clickThrough
+        try {
+          await invoke('set_click_through', { enabled })
+          pendingInteraction = false
+          initialClickThrough = enabled
+        } catch {
+          await refreshInteraction()
+          message = pendingInteraction
+            ? 'Click-through is off for this session. Save again to keep it off after restart. Login was unchanged.'
+            : 'Preferences saved. Could not update click-through. Login was unchanged.'
+          return
+        }
+      }
+      if (native && initialAutostart !== undefined && initialAutostart !== autostart) {
+        try {
+          await (autostart ? enable() : disable())
+          initialAutostart = autostart
+        } catch {
+          message = 'Settings saved, but the login option could not be changed.'
+          return
+        }
+      }
+      if (exit) await finish(true)
+      else {
+        savedHint = true
+        clearTimeout(hintTimer)
+        hintTimer = setTimeout(() => { savedHint = false }, 2200)
+      }
+    } finally {
+      saving = false
     }
-    await finish(true)
   }
 
   async function finish(saved: boolean) {
+    if (closing) return
+    closing = true
     try {
+      if (native && new URLSearchParams(location.search).has('welcome')) await completeSetup()
       await close(saved)
     } catch {
-      saving = false
-      message = 'Could not close Settings. Try the window close button.'
+      closing = false
+      message = 'Could not finish closing Settings. Try again.'
     }
   }
 </script>
 
-<svelte:window onfocus={lookup.resume} onkeydown={event => {
-  if (event.key === 'Escape') dismiss()
-}} />
+<svelte:window onfocus={lookup.resume} onkeydown={keydown} />
 <svelte:document onvisibilitychange={lookup.resume} />
 
-<form aria-label="Welkin settings" onsubmit={submit} autocomplete="off">
+<form aria-label="Welkin settings" novalidate onsubmit={event => { event.preventDefault(); void apply(false) }}>
+  {#if !welcome}
+    <nav aria-label="Settings sections">
+      {#each sections as item}
+        <button type="button" aria-pressed={section === item}
+          onclick={() => { section = item }}>{item}</button>
+      {/each}
+    </nav>
+  {/if}
   <fieldset disabled={loading || saving}>
+    {#if welcome}
+      <div class="scape"></div>
+      <h2>Welcome to Welkin</h2>
+      <p>Follow sunrise and sunset where you are, or keep the default 06:00–18:00 day. A one-time lookup stays on this Mac.</p>
+      <div class="choices">
+        <button type="button" class="primary" onclick={() => chooseSetup('location')}>Use my location</button>
+        <button type="button" onclick={() => chooseSetup('manual')}>Enter manually</button>
+        <button type="button" onclick={() => chooseSetup('skip')}>Keep default hours</button>
+      </div>
+    {:else if section === 'General'}
+      <div class="scape"></div>
+      <h2>Your sky today</h2>
+      {#if summary}
+        <p>{summary.source} · {value.timeZone || systemZone}</p>
+        <div class="times"><div>Sunrise<strong>{summary.rise}</strong></div>
+          <div>Sunset<strong>{summary.set}</strong></div></div>
+      {:else}
+        <p>{validation}</p>
+      {/if}
+      <button class="clear" type="button" onclick={() => section = 'Location & Time'}>Edit daylight hours →</button>
+      {#if native}
+        <label class="option">
+          <input type="checkbox" disabled={initialAutostart === undefined} bind:checked={autostart} />
+          Open at login{initialAutostart === undefined && !loading ? ' (unavailable)' : ''}
+        </label>
+      {/if}
+    {:else if section === 'Location & Time'}
     <div class="heading">
       <h2>Local sky</h2>
       {#if native}
@@ -228,17 +357,38 @@
       </div>
     {/if}
 
-    <div class="heading window">
-      <h2>Window</h2>
-      <label class="clock">
-        Clock
+
+      {#if override && hasCoordinates}<p>Manual hours control daylight. Coordinates still guide the moon.</p>{/if}
+      {#if summary}<p>{summary.source} · {summary.rise} – {summary.set} · {value.timeZone || systemZone}</p>{/if}
+    {:else if section === 'Appearance'}
+      <h2>Appearance</h2>
+      <p>Preview changes on the scene before applying them.</p>
+      <label>Clock
         <select bind:value={draft.clock}>
           <option value="hover">Show on hover</option>
           <option value="always">Always visible</option>
           <option value="hidden">Hidden</option>
         </select>
       </label>
-    </div>
+      <label class="zone">Opacity · {draft.opacity}%
+        <input type="range" min="40" max="100" step="5" bind:value={draft.opacity}/>
+      </label>
+      <label class="option"><input type="checkbox" bind:checked={draft.motion}/> Animate the scene</label>
+      <p>Reduce Motion always takes priority. The sky still follows the time.</p>
+    {:else if section === 'Window'}
+      <h2>Window</h2>
+      {#if native}
+        <label class="zone">Size
+          <select disabled={resizing} value={size} onchange={e => {
+            void resize(Number(e.currentTarget.value)).catch(() => { message = 'Could not preview size.' })
+          }}>
+            <option value={0}>Current size</option>
+            <option value={100}>100% · 480 × 320</option>
+            <option value={70}>70% · 336 × 224</option>
+            <option value={50}>50% · 240 × 160</option>
+          </select>
+        </label>
+      {/if}
     {#if native}
       <label class="option"><input type="checkbox" bind:checked={draft.alwaysOnTop} /> Keep on top</label>
     {/if}
@@ -263,23 +413,34 @@
           Send clicks to the app behind Welkin. Use <strong>Restore interaction</strong> in the menu bar to undo.
         {/if}
       </p>
-      <label class="option">
-        <input type="checkbox" disabled={initialAutostart === undefined} bind:checked={autostart} />
-        Open at login{initialAutostart === undefined && !loading ? ' (unavailable)' : ''}
-      </label>
+
+      {/if}
     {/if}
   </fieldset>
 
   <footer>
     {#if locationMessage}<p role="status">{locationMessage}</p>{/if}
-    {#if message}<p role="alert">{message}</p>{/if}
-    <button type="button" disabled={saving} onclick={dismiss}>Cancel</button>
-    <button type="submit" disabled={saving || locating || loading}>{saving ? 'Saving…' : 'Save'}</button>
+    {#if message}<p role="alert">{message}</p>
+    {:else if savedHint && !dirty}<p role="status">Settings applied</p>{/if}
+    {#if !welcome}
+      <button type="button" disabled={saving} onclick={dismiss}>Cancel</button>
+      <button type="submit" disabled={!dirty || resizing || saving || locating || loading}>Apply</button>
+      <button type="button" class="primary" disabled={resizing || saving || locating || loading} onclick={() => apply(true)}>
+        {saving ? 'Saving…' : 'Save & Close'}
+      </button>
+    {/if}
   </footer>
 </form>
 
+<dialog bind:this={confirmClose} aria-label="Discard changes">
+  <h2>Discard changes?</h2>
+  <p>Your last applied settings will be kept.</p>
+  <button onclick={() => confirmClose?.close()}>Keep editing</button>
+  <button onclick={() => { confirmClose?.close(); dismiss() }}>Discard</button>
+</dialog>
+
 <style>
-  form {
+  form, dialog {
     --surface: #fcf6ea;
     --text: #34291e;
     --secondary: #6c5948;
@@ -291,15 +452,13 @@
     --footer: #f6ecd9;
     --alert: #8b3219;
     color-scheme: light;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    height: 100dvh;
+
     background: var(--surface);
     color: var(--text);
     font: 13px/1.4 system-ui, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    form {
+    form, dialog {
       --surface: #20232c;
       --text: #faf2e4;
       --secondary: #c0bfca;
@@ -313,10 +472,25 @@
       color-scheme: dark;
     }
   }
-  :global(dialog) form { height: auto; max-height: 92dvh }
+  form { display: flex; flex-direction: column; height: 100dvh }
+  :global(dialog) form { height: min(580px, 92dvh) }
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 20px }
+  dialog::backdrop { background: #14132155 }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+  nav button { font-size: 12px; background: transparent; border: none; min-width: 0; padding: 6px 8px }
+  nav button[aria-pressed=true] { background: var(--accent); color: var(--action) }
+  fieldset { flex: 1 }
+  .scape { height: clamp(72px, 23vh, 156px); border-radius: 9px; background: url('/master-02.png') center 55% / cover; margin-bottom: 18px }
+  .times { display: flex; margin: 14px 0; padding: 14px 0; border-block: 1px solid var(--line); color: var(--secondary) }
+  .times div { flex: 1 }
+  .times strong { display: block; color: var(--text); font: 24px/1.4 Georgia,serif }
+  .choices { display: grid; gap: 8px; margin-top: 20px }
+  input { accent-color: var(--accent) }
+  footer p[role=status] { color: var(--secondary) }
+  footer button:first-of-type { margin-right: auto }
   fieldset { margin: 0; padding: 18px 23px; border: 0; min-width: 0; min-height: 0; overflow: auto }
   h2 { font: 23px/1.2 Georgia, serif; letter-spacing: -.025em; margin: 0 }
-  .heading, .hint, .clock, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .heading, .hint, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px }
   p { color: var(--secondary); margin: 6px 0 12px; font-size: 12px }
   .hint { margin-top: 3px; min-height: 24px }
   .hint p { margin: 0 }
@@ -337,7 +511,7 @@
   .option { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 21px; cursor: pointer }
   .option:has(:disabled) { cursor: default; color: var(--secondary) }
   input[type=checkbox] { margin: 0; width: 16px; height: 16px; accent-color: var(--accent) }
-  .window { padding-top: 15px; border-top: 1px solid var(--line); margin-top: 16px }
+
   #interaction-hint { margin: 2px 0 0 24px }
   footer {
     justify-content: flex-end;
@@ -348,7 +522,7 @@
   }
   footer p { color: var(--alert); margin: 0; width: 100% }
   button { cursor: pointer; min-width: 75px; padding: 6px 14px; font-weight: 500 }
-  button[type=submit] { background: var(--accent); color: var(--action); border-color: var(--accent) }
+  button.primary { background: var(--accent); color: var(--action); border-color: var(--accent) }
   .clear, .locate { color: var(--accent); font-size: 12px }
   .locate { display: flex; align-items: center; gap: 5px; padding: 5px 9px }
   .clear { border: none; background: transparent; padding: 3px 0; text-decoration: underline; text-underline-offset: 2px }

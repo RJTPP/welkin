@@ -11,6 +11,8 @@ export type Settings = {
   clock: 'hidden' | 'hover' | 'always'
   alwaysOnTop: boolean
   fadeOnHover: boolean
+  motion: boolean
+  opacity: number
 }
 
 export const defaultSettings: Settings = {
@@ -22,6 +24,8 @@ export const defaultSettings: Settings = {
   clock: 'hover',
   alwaysOnTop: true,
   fadeOnHover: false,
+  motion: true,
+  opacity: 100,
 }
 
 function validZone(zone: unknown): zone is string {
@@ -61,7 +65,7 @@ export function validateSettings(input: Settings): string {
 export function sanitizeSettings(value: unknown): Settings {
   const settings = { ...defaultSettings }
   if (!value || typeof value !== 'object') return settings
-  const { latitude, longitude, timeZone, sunrise, sunset, clock, alwaysOnTop, fadeOnHover } = value as Partial<Settings>
+  const { latitude, longitude, timeZone, sunrise, sunset, clock, alwaysOnTop, fadeOnHover, motion, opacity } = value as Partial<Settings>
   if (validCoordinate(latitude, 90) && validCoordinate(longitude, 180)) {
     settings.latitude = Number(latitude.toFixed(2))
     settings.longitude = Number(longitude.toFixed(2))
@@ -74,6 +78,8 @@ export function sanitizeSettings(value: unknown): Settings {
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
   if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
+  if (typeof motion === 'boolean') settings.motion = motion
+  if (typeof opacity === 'number' && Number.isInteger(opacity) && opacity >= 40 && opacity <= 100) settings.opacity = opacity
   return settings
 }
 
@@ -111,4 +117,20 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
     localStorage.setItem(previewKey, JSON.stringify(value))
   }
   return 'saved'
+}
+
+export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'>
+
+export function appearance({ clock, motion, opacity }: Settings): Appearance {
+  return { clock, motion, opacity }
+}
+
+export async function needsSetup() {
+  return isTauri() && await store.get('preferences') == null && !(await store.get('setupComplete'))
+}
+
+export async function completeSetup() {
+  if (!isTauri()) return
+  await store.set('setupComplete', true)
+  await store.save()
 }

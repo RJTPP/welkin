@@ -15,11 +15,9 @@ static char observerKey;
 @implementation WelkinPlacement
 
 - (void)willResize:(NSNotification *)note {
-    self.window.alphaValue = 1;
 }
 
 - (void)willMove:(NSNotification *)note {
-    self.window.alphaValue = 1;
     if (self.dragging || self.window.inLiveResize) return;
     self.dragging = YES;
     [self checkRelease];

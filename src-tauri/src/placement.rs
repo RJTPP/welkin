@@ -34,7 +34,66 @@ pub fn reveal(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 pub fn preset(window: &WebviewWindow, percent: u16) -> tauri::Result<()> {
+    end_preview(window, false);
     configure(window, Action::Preset(percent))
+}
+
+// A preview is temporary geometry. Disable AppKit frame autosave until the
+// user applies the size, cancels, or the Settings webview disappears.
+thread_local! {
+    static ORIGINAL: std::cell::Cell<Option<NSRect>> = const { std::cell::Cell::new(None) };
+}
+
+pub fn end_preview(window: &WebviewWindow, commit: bool) {
+    if let Ok(native) = crate::frame::native(window)
+        && let Some(frame) = ORIGINAL.take()
+    {
+        if !commit {
+            native.setFrame_display(frame, true);
+            refresh_if_needed(native);
+        }
+        let key = ns_string!("WelkinScene");
+        native.setFrameAutosaveName(key);
+        native.saveFrameUsingName(key);
+    }
+}
+
+#[tauri::command]
+pub async fn preview_size(window: WebviewWindow, percent: u16, commit: bool) -> Result<(), String> {
+    use tauri::Manager;
+    if window.label() != "settings" || !matches!(percent, 0 | 50 | 70 | 100) {
+        return Err("Unsupported size".into());
+    }
+    let scene = window
+        .get_webview_window("main")
+        .ok_or("Scene unavailable")?;
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    window
+        .run_on_main_thread(move || {
+            if let Ok(native) = crate::frame::native(&scene) {
+                if percent == 0 {
+                    end_preview(&scene, false);
+                } else {
+                    let frame = ORIGINAL.get().unwrap_or_else(|| {
+                        native.setFrameAutosaveName(ns_string!(""));
+                        native.frame()
+                    });
+                    ORIGINAL.set(Some(frame));
+                    if let Some(screen) = native.screen() {
+                        native.setFrame_display(
+                            fit(frame, screen.visibleFrame(), Action::Preset(percent)),
+                            true,
+                        );
+                    }
+                    if commit {
+                        end_preview(&scene, true);
+                    }
+                }
+                let _ = tx.try_send(());
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv().await.ok_or("Could not set size".into())
 }
 
 fn configure(window: &WebviewWindow, mut action: Action) -> tauri::Result<()> {

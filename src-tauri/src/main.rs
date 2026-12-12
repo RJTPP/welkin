@@ -11,20 +11,47 @@ mod location;
 mod placement;
 mod tray;
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 #[tauri::command]
 async fn open_settings(app: AppHandle) -> Result<(), String> {
     show_settings(&app).map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+fn offer_setup(window: tauri::WebviewWindow) -> Result<(), String> {
+    if window.label() == "main"
+        && !cfg!(feature = "benchmark")
+        && !std::env::args_os().any(|v| v == "--login")
+    {
+        let app = window.app_handle().clone();
+        window
+            .run_on_main_thread(move || {
+                let _ = show_settings_mode(&app, true);
+            })
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn show_settings(app: &AppHandle) -> tauri::Result<()> {
+    show_settings_mode(app, false)
+}
+
+fn show_settings_mode(app: &AppHandle, welcome: bool) -> tauri::Result<()> {
     let settings = match app.get_webview_window("settings") {
         Some(window) => window,
         None => WebviewWindowBuilder::new(
             app,
             "settings",
-            WebviewUrl::App("index.html?settings".into()),
+            WebviewUrl::App(
+                if welcome {
+                    "index.html?settings&welcome"
+                } else {
+                    "index.html?settings"
+                }
+                .into(),
+            ),
         )
         .title("Welkin Settings")
         .inner_size(430.0, 620.0)
@@ -63,11 +90,18 @@ fn main() {
                     == Some(std::ffi::OsStr::new("app"))
         })
     {
-        builder = builder.plugin(tauri_plugin_autostart::Builder::new().build());
+        builder = builder.plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg("--login")
+                .build(),
+        );
     }
     builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            offer_setup,
+            #[cfg(target_os = "macos")]
+            placement::preview_size,
             interaction::interaction_state,
             interaction::set_click_through,
             interaction::set_faded,
@@ -104,6 +138,10 @@ fn main() {
             #[cfg(target_os = "macos")]
             if matches!(event, WindowEvent::Destroyed) && window.label() == "settings" {
                 location::closed();
+                if let Some(scene) = window.app_handle().get_webview_window("main") {
+                    placement::end_preview(&scene, false);
+                    let _ = scene.emit_to("main", "welkin:preview-end", ());
+                }
             }
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"

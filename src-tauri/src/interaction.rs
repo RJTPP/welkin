@@ -58,7 +58,9 @@ fn apply(app: &AppHandle, enabled: bool) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let native = crate::frame::native(&scene).map_err(|_| "Could not access the scene.")?;
-        native.setAlphaValue(1.);
+        if enabled {
+            native.setAlphaValue(1.);
+        }
         native.setIgnoresMouseEvents(enabled);
     }
     #[cfg(not(target_os = "macos"))]
@@ -133,7 +135,7 @@ pub async fn set_click_through(window: WebviewWindow, enabled: bool) -> Result<(
 }
 
 #[tauri::command]
-pub fn set_faded(window: WebviewWindow, faded: bool) -> Result<(), String> {
+pub fn set_faded(window: WebviewWindow, faded: bool, opacity: u8) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Only the scene can fade.".into());
     }
@@ -144,13 +146,15 @@ pub fn set_faded(window: WebviewWindow, faded: bool) -> Result<(), String> {
             .run_on_main_thread(move || {
                 if let Ok(native) = crate::frame::native(&scene) {
                     let fade = faded && !native.ignoresMouseEvents() && !native.inLiveResize();
-                    native.setAlphaValue(if fade { 0.42 } else { 1. });
+                    native.setAlphaValue(
+                        f64::from(opacity.clamp(40, 100)) / 100. * if fade { 0.42 } else { 1. },
+                    );
                 }
             })
             .map_err(|_| "Could not fade the scene.")?;
     }
     #[cfg(not(target_os = "macos"))]
-    let _ = faded;
+    let _ = (faded, opacity);
     Ok(())
 }
 

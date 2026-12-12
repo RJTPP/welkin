@@ -7,8 +7,8 @@ describe('local preferences', () => {
       latitude: 0, longitude: 30, timeZone: 'UTC', sunrise: '22:00', sunset: '04:00',
       clock: 'always', alwaysOnTop: false,
     }
-    expect(sanitizeSettings(earlier)).toEqual({ ...earlier, fadeOnHover: false })
-    expect(sanitizeSettings({ ...earlier, fadeOnHover: 'true' })).toEqual({ ...earlier, fadeOnHover: false })
+    expect(sanitizeSettings(earlier)).toEqual({ ...defaultSettings, ...earlier })
+    expect(sanitizeSettings({ ...earlier, fadeOnHover: 'true' })).toEqual({ ...defaultSettings, ...earlier })
   })
 
   it('keeps click-through out of shared preferences', () => {

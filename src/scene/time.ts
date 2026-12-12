@@ -121,3 +121,24 @@ export function skyLabel(date: Date, settings: Settings): string {
   if (elevation < 7) return 'Golden hour'
   return 'Daylight'
 }
+
+// Events for this calendar day in the selected clock zone. Longitude and
+// clock zone may disagree, so sample adjacent solar days independently.
+export function daylightSummary(date: Date, s: Settings) {
+  const zone = s.timeZone || undefined
+  const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' })
+  if (s.sunrise || s.latitude == null || s.longitude == null) {
+    return { source: s.sunrise ? 'Manual hours' : 'Default hours', rise: s.sunrise || '06:00', set: s.sunset || '18:00' }
+  }
+  const today = calendar.format(date)
+  let rise = 'No sunrise'
+  let set = 'No sunset'
+  for (let offset = -2; offset <= 2; offset++) {
+    const events = getTimes(new Date(date.getTime() + offset * 86400000), s.latitude, s.longitude)
+    const matches = (time: Date) => Number.isFinite(time.getTime()) && calendar.format(time) === today
+    if (matches(events.sunrise)) rise = clock.format(events.sunrise)
+    if (matches(events.sunset)) set = clock.format(events.sunset)
+  }
+  return { source: 'Local sun', rise, set }
+}

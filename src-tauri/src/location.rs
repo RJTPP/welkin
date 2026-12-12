@@ -1,29 +1,54 @@
-//! Only an explicit settings request should ever ask for location.
+//! A short, main-thread start/read/cancel protocol, scoped to Settings.
+use tauri_plugin_store::JsonValue;
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
-    fn welkin_locate(latitude: *mut f64, longitude: *mut f64) -> i32;
+    fn welkin_location(action: i32, id: u32, lat: *mut f64, lon: *mut f64) -> i32;
+}
+
+#[cfg(target_os = "macos")]
+pub fn closed() {
+    // SAFETY: cancel never accesses the outputs. Window destruction runs on the event loop.
+    unsafe {
+        welkin_location(2, 0, std::ptr::null_mut(), std::ptr::null_mut());
+    }
 }
 
 #[tauri::command]
-pub async fn locate(window: tauri::WebviewWindow) -> Result<[f64; 2], String> {
-    if window.label() != "settings" {
+pub fn location_request(
+    window: tauri::WebviewWindow,
+    action: &str,
+    id: u32,
+) -> Result<JsonValue, String> {
+    if window.label() != "settings" || id == 0 {
         return Err("Open Settings to request device location.".into());
     }
     #[cfg(target_os = "macos")]
     {
-        tauri::async_runtime::spawn_blocking(|| {
-            let (mut latitude, mut longitude) = (0.0, 0.0);
-            // SAFETY: Both output pointers are distinct, writable and valid for
-            // the duration of the call. The native code never retains them.
-            let status = unsafe { welkin_locate(&mut latitude, &mut longitude) };
-            decode_location(status, latitude, longitude)
-        })
-        .await
-        .map_err(|_| "Could not request location. Enter coordinates manually.".to_owned())?
+        let operation = match action {
+            "start" => 0,
+            "read" => 1,
+            "cancel" => 2,
+            _ => return Err("Invalid location action".into()),
+        };
+        let (mut lat, mut lon) = (0.0, 0.0);
+        // SAFETY: the native function writes only during this call.
+        let status = unsafe { welkin_location(operation, id, &mut lat, &mut lon) };
+        if operation == 2 {
+            return Ok(JsonValue::Null);
+        }
+        match status {
+            4 => Ok("permission".into()),
+            5 => Ok("finding".into()),
+            6 => Err("Location is restricted. Enter coordinates manually.".into()),
+            _ => decode_location(status, lat, lon).map(JsonValue::from),
+        }
     }
     #[cfg(not(target_os = "macos"))]
-    Err("Device location is unavailable. Enter coordinates manually.".to_owned())
+    {
+        let _ = action;
+        Err("Device location is unavailable. Enter coordinates manually.".into())
+    }
 }
 
 #[cfg(any(target_os = "macos", test))]
@@ -32,7 +57,7 @@ fn decode_location(status: i32, lat: f64, lon: f64) -> Result<[f64; 2], String> 
         0 if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) => {
             Ok([lat, lon].map(|degrees| (degrees * 100.0).round() / 100.0))
         }
-        2 => Err("Location access is off. Enter coordinates manually.".into()),
+        2 => Err("Check System Settings → Privacy & Security → Location Services or enter coordinates manually.".into()),
         3 => Err("Location timed out. Try again or enter coordinates manually.".into()),
         _ => Err("Location is unavailable. Enter coordinates manually.".into()),
     }

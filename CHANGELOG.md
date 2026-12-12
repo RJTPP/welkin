@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Separate waiting for location permission from finding a fix. Cancel the
+  lookup without leaving Settings, or type coordinates to take over.
+
 ## 0.1.0-beta.1 · Private beta preview
 
 Welkin follows the day in a small illustrated window on your Mac.

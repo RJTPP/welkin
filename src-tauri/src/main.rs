@@ -71,7 +71,7 @@ fn main() {
             interaction::interaction_state,
             interaction::set_click_through,
             interaction::set_faded,
-            location::locate,
+            location::location_request,
             ambient::ambient_state,
             #[cfg(feature = "benchmark")]
             benchmark::report_benchmark
@@ -100,6 +100,10 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(event, WindowEvent::Destroyed) && window.label() == "settings" {
+                location::closed();
+            }
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"
             {

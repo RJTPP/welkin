@@ -1,7 +1,9 @@
 # Architecture
 
-Welkin is in planning. No runtime, framework or build system is installed
-by this repository.
+The current Tauri shell hosts a Svelte canvas. A synthetic scene supplies
+test textures and time inputs to the WebGL 2 compositor. Visibility and
+motion preferences control the drawing schedule. Context restoration
+recreates GPU resources. A static CSS sky is available without WebGL.
 
 ## Planned components
 
@@ -22,3 +24,23 @@ Measure resource use while visible and hidden on the target device.
 
 See [the desktop and rendering decision](decisions/001-desktop-rendering.md)
 for the trade-offs and validation needed.
+
+## Desktop benchmark
+
+On macOS, close other Welkin instances and run the opt-in release build.
+
+```sh
+VITE_BENCHMARK=1 pnpm tauri build --no-bundle --features benchmark
+src-tauri/target/release/welkin
+```
+
+Keep the window visible. The benchmark requests nine seconds of animation
+and nine of stillness, minimizes at 18 seconds and restores at 33 seconds.
+Quit after the final report at about 42 seconds. Visibility events split
+the samples. Check for unexpected occlusion and note whether Reduce Motion
+was enabled. Keep the same display scale when comparing runs.
+
+Reports count draw submissions, elapsed time, CPU submission duration and
+base texture bytes. These exclude GPU execution time and framebuffer storage.
+Use Activity Monitor to inspect the app and WebKit processes separately.
+Rebuild without the environment flag and feature for regular use.

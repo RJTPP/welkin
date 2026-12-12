@@ -22,7 +22,24 @@ Welkin will start on macOS. Weather effects are outside the first release.
 
 ## Project status
 
-Welkin is in planning. There is no runnable app yet.
+The current prototype runs a synthetic skyline in a macOS window or
+browser. It exercises lighting, motion and resource use. The illustrated
+scene, real solar timing and location settings are still in development.
+
+## Run the prototype
+
+Use Node.js, pnpm 11 and, for the desktop app, Rust 1.94+ and Xcode
+with first-launch setup completed. The first build downloads dependencies.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+For the browser preview, run `pnpm dev` on its own and open
+[localhost:1420](http://localhost:1420). Scrub the time, select a date
+or choose **Use clock** to follow the computer's time. The preview uses
+a simulated seasonal cycle. Its controls are excluded from release builds.
 
 ## Project guide
 

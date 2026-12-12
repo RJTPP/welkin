@@ -1,21 +1,29 @@
 # Contributing to Welkin
 
-Welkin is in planning. See the [roadmap](docs/roadmap.md) for the current
+Welkin is in development. See the [roadmap](docs/roadmap.md) for the current
 direction. Discuss substantial feature or architecture changes before
 implementing them.
 
 ## Local checks
 
+Follow the [setup instructions](README.md#run-the-prototype) first.
 Run from the repository root with Python 3 and Git.
 
 ```sh
 python3 scripts/check_docs.py
+pnpm check
+pnpm test
+pnpm build
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
 git diff --check
 git diff --cached --check
 ```
 
 The documentation check covers relative inline links and trailing whitespace
-in Markdown files. There is no app build or test command yet.
+in Markdown files. Use `pnpm tauri build --no-bundle` for a native release
+build. For renderer changes also [profile the desktop app](docs/architecture.md#desktop-benchmark).
 
 ## Pull requests
 

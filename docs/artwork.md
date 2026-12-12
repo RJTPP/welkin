@@ -6,6 +6,12 @@ The [daylight sky](../public/daylight.png) used that scene as its sole
 visual reference. Both retain their embedded provenance data. Artwork
 licensing is pending and separate from the planned code license.
 
+The four [README](../README.md) scenes are browser canvas captures at
+240 × 160 points and 2× scale on June 29, 2026 in UTC. They use no
+coordinates, the default daylight hours, Reduce Motion and motion phase
+zero. Only the illustration is shown. The Mac frame and controls sit
+outside these captures.
+
 ## Same sun height, different light
 
 These browser captures use June 29, 2026 with the default 06:00–18:00

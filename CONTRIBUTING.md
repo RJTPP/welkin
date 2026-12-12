@@ -11,12 +11,14 @@ Run from the repository root with Python 3 and Git.
 
 ```sh
 python3 scripts/check_docs.py
+python3 -B scripts/test_package_macos.py
 pnpm check
 pnpm test
 pnpm build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --locked
+cargo test --manifest-path src-tauri/Cargo.toml --all-features --locked
 git diff --check
 git diff --cached --check
 ```
@@ -24,6 +26,8 @@ git diff --cached --check
 The documentation check covers relative inline links and trailing whitespace
 in Markdown files. Use `pnpm tauri build --no-bundle` for a native release
 build. For renderer changes also [profile the desktop app](docs/architecture.md#desktop-benchmark).
+The packaging tests need Python 3.11+ and run offline. For packaging
+changes, [test the disk image](docs/releasing.md) on a Mac as well.
 
 ## Check the river lighting
 
@@ -72,7 +76,7 @@ Commits such as `docs: clarify the offline setup`. Describe the change, how
 to verify it and any limitations. Update relevant documentation.
 
 Run checks locally before opening a PR. CI runs on PRs targeting `main`
-and pushes to `main` only.
+and pushes to `main` only. It currently checks documentation.
 
 Use synthetic locations and remove personal details from screenshots and
 logs. Keep credentials and signing keys out of Git. Include the source,

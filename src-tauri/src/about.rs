@@ -12,14 +12,26 @@ pub fn version() -> Version {
         .expect("valid Cargo version")
 }
 
+fn installed_build() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    let contents = exe.parent()?.parent()?;
+    if !contents.ends_with("Contents") {
+        return None;
+    }
+    let info = plist::Value::from_file(contents.join("Info.plist")).ok()?;
+    Some(
+        info.as_dictionary()?
+            .get("CFBundleVersion")?
+            .as_string()?
+            .to_owned(),
+    )
+}
+
 #[tauri::command]
 pub fn about(app: tauri::AppHandle) -> (String, String, bool) {
     let version = &app.package_info().version;
-    let build = app
-        .config()
-        .bundle
-        .macos
-        .bundle_version
+    let build = installed_build();
+    let build = build
         .as_deref()
         .or_else(|| version.pre.as_str().strip_prefix("beta."))
         .unwrap_or("local");

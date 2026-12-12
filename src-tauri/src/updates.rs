@@ -223,6 +223,13 @@ fn validate_bundle(bytes: &[u8], identifier: &str, version: &str) -> Option<()> 
         return None;
     }
     let executable = app.join("Contents/MacOS/welkin");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if executable.metadata().ok()?.permissions().mode() & 0o100 == 0 {
+            return None;
+        }
+    }
     let mut header = [0; 8];
     std::fs::File::open(executable)
         .ok()?

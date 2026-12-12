@@ -1,53 +1,89 @@
 import { Compositor } from './compositor'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { defaultSettings, type Settings } from '../settings'
+import { LOOP_SECONDS } from '../scene/motion'
 import { loadPaintings } from '../scene/painting'
 import { skyAt } from '../scene/time'
 import { startMeasurement } from './benchmark'
 
 const benchmark = import.meta.env.VITE_BENCHMARK === '1'
 
+type AmbientState = { battery: boolean; idle: boolean; occluded: boolean }
+const active: AmbientState = { battery: false, idle: false, occluded: false }
+
 export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: string) => void) {
   let renderer: Compositor | undefined
   let settings = defaultSettings
   let preview: Date | undefined
-  let powerTimer: number | undefined
-  let battery = false
-  let powerRequest = 0
+  let phase = 0
+  let previousTick: number | undefined
+  let frozen = false
+  let state = active
+  let pollTimer: number | undefined
+  let request = 0
   let generation = 0
-  let lastSecond = -1
+  let lastSecond = NaN
   let sky: ReturnType<typeof skyAt>
-  async function checkPower() {
-    const request = ++powerRequest
-    clearTimeout(powerTimer)
-    if (!isTauri() || document.hidden) return
-    const id = generation
-    const next = await invoke<boolean>('on_battery').catch(() => false)
-    if (request !== powerRequest || id !== generation || document.hidden) return
-    battery = next
-    powerTimer = window.setTimeout(checkPower, 60_000)
-  }
   let timer: number | undefined
   let measure: ReturnType<typeof startMeasurement> | undefined
   const started = performance.now()
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
+  function suspend() {
+    request++
+    clearTimeout(pollTimer)
+    clearTimeout(timer)
+    previousTick = undefined
+  }
+
+  // Only redraw on a change to the drawing policy. Polling while fully
+  // covered lets the window recover even without a visibilitychange event.
+  async function poll() {
+    if (!isTauri() || !renderer || document.hidden) return
+    const id = ++request
+    const next = await invoke<AmbientState>('ambient_state').catch(() => active)
+    if (id !== request || document.hidden) return
+    const previous = state
+    state = next
+    if (state.occluded !== previous.occluded || state.idle !== previous.idle) {
+      previousTick = undefined
+      redraw()
+    } else if (state.battery !== previous.battery && previousTick !== undefined) {
+      schedule(false)
+    }
+    pollTimer = window.setTimeout(poll, state.idle || state.occluded ? 3000 : 15_000)
+  }
+
+  function schedule(still: boolean) {
+    clearTimeout(timer)
+    if (still && preview) return
+    const delay = still ? 60_000 - Date.now() % 60_000 : state.battery ? 250 : 67
+    timer = window.setTimeout(redraw, delay)
+  }
+
   function redraw() {
     clearTimeout(timer)
-    if (!renderer || document.hidden) return
+    if (!renderer || document.hidden || state.occluded) return
     const now = performance.now()
     const elapsed = now - started
-    const still = motion.matches || (benchmark && elapsed >= 9000 && elapsed < 18000)
+    const still = frozen || motion.matches || state.idle ||
+      (benchmark && elapsed >= 9000 && elapsed < 18000)
+    // A late callback after system sleep samples the current sky immediately.
+    // Only advance decoration across ordinary, uninterrupted frame intervals.
+    if (!still && previousTick !== undefined) {
+      const delta = now - previousTick
+      if (delta > 0 && delta < 1000) phase = (phase + delta / 1000) % LOOP_SECONDS
+    }
+    previousTick = still ? undefined : now
     const instant = preview ?? new Date()
     const second = Math.floor(instant.getTime() / 1000)
     if (!sky || lastSecond !== second) {
       lastSecond = second
       sky = skyAt(instant, settings)
     }
-    renderer.draw({ ...sky, seconds: still ? 0 : now / 1000 })
+    renderer.draw({ ...sky, seconds: phase })
     measure?.record(performance.now() - now)
-    if (still && preview) return
-    timer = window.setTimeout(redraw, still ? 60_000 - Date.now() % 60_000 : battery ? 250 : 67)
+    schedule(still)
   }
 
   function resize() {
@@ -67,7 +103,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       if (id !== generation) return
       resize()
       renderer = new Compositor(canvas, paintings)
-      void checkPower()
+      void poll()
       if (benchmark) measure = startMeasurement(canvas, renderer.textureBytes)
       onFailure('')
       redraw()
@@ -82,14 +118,14 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   function lost(event: Event) {
     event.preventDefault()
     generation++
-    clearTimeout(powerTimer)
-    clearTimeout(timer)
+    suspend()
     renderer = undefined
     onFailure('Waiting for graphics to recover…')
   }
 
   function visibility() {
-    void checkPower()
+    suspend()
+    void poll()
     measure?.report(document.hidden ? 'hidden' : 'visible')
     redraw()
   }
@@ -99,6 +135,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   window.addEventListener('resize', resize)
   motion.addEventListener('change', redraw)
   document.addEventListener('visibilitychange', visibility)
+  window.addEventListener('pageshow', visibility)
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', initialize)
   initialize()
@@ -122,19 +159,26 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       lastSecond = NaN
       redraw()
     },
-    preview(date?: Date) { preview = date; redraw() },
+    preview(date?: Date, seconds?: number) {
+      preview = date
+      frozen = seconds !== undefined
+      if (seconds !== undefined) phase = seconds % LOOP_SECONDS
+      redraw()
+    },
+    motionSeconds() { return phase },
     dispose() {
       generation++
-      clearTimeout(powerTimer)
-      clearTimeout(timer)
+      suspend()
       probes.forEach(id => clearTimeout(id))
       size.disconnect()
       motion.removeEventListener('change', redraw)
       window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pageshow', visibility)
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', initialize)
       renderer?.dispose()
+      renderer = undefined
     },
   }
 }

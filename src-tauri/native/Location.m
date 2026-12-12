@@ -1,16 +1,5 @@
 #import <CoreLocation/CoreLocation.h>
 #import <Foundation/Foundation.h>
-#import <IOKit/ps/IOPSKeys.h>
-#import <IOKit/ps/IOPowerSources.h>
-
-bool welkin_on_battery(void) {
-    CFTypeRef snapshot = IOPSCopyPowerSourcesInfo();
-    if (!snapshot) return false;
-    CFStringRef power = IOPSGetProvidingPowerSourceType(snapshot);
-    bool battery = power && CFEqual(power, CFSTR(kIOPSBatteryPowerValue));
-    CFRelease(snapshot);
-    return battery;
-}
 
 // All manager and delegate work stays on the main run loop. A Tauri blocking
 // worker waits on the semaphore without holding up the settings window.

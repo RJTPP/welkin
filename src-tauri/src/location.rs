@@ -2,19 +2,7 @@
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
-    fn welkin_on_battery() -> bool;
     fn welkin_locate(latitude: *mut f64, longitude: *mut f64) -> i32;
-}
-
-#[tauri::command]
-pub fn on_battery() -> bool {
-    #[cfg(target_os = "macos")]
-    // SAFETY: The native function takes no arguments and releases its own snapshot.
-    unsafe {
-        welkin_on_battery()
-    }
-    #[cfg(not(target_os = "macos"))]
-    false
 }
 
 #[tauri::command]

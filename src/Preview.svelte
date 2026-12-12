@@ -16,7 +16,8 @@
 
   // Sample the renderer only on freeze. It owns the single animation clock.
   function freeze() {
-    phase = motionSeconds()
+    // Match the slider step so re-entering the displayed value reproduces the frame.
+    phase = Number(motionSeconds().toFixed(1))
     playing = false
   }
 

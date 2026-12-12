@@ -11,6 +11,10 @@ tauri-build = { version = "2", features = [] }
 cc = "1"
 
 [dependencies]
+tauri-plugin-updater = { version = "2.14.1", optional = true, default-features = false, features = ["native-tls", "zip"] }
+reqwest = { version = "0.13", optional = true, default-features = false }
+serde_json = { version = "1", optional = true }
+semver = "1"
 tauri = { version = "2.13", features = ["tray-icon"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-global-shortcut = "2.4.1"
@@ -21,4 +25,5 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["NSWind
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSString", "NSGeometry"] }
 
 [features]
+update-rehearsal = ["dep:tauri-plugin-updater", "dep:reqwest", "dep:serde_json"]
 benchmark = []

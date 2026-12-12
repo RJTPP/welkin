@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- See the installed version and manual downloads in Settings → About.
+  Private builds do not check for updates.
+
 - Use ⌘1, ⌘2 and ⌘3 for window sizes, ⌘K for the clock and ⌘T for Keep on top.
   Assign optional global controls in Settings → Shortcuts.
 

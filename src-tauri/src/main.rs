@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about;
 mod ambient;
 #[cfg(feature = "benchmark")]
 mod benchmark;
@@ -11,6 +12,8 @@ mod location;
 mod placement;
 mod shortcuts;
 mod tray;
+#[cfg(feature = "update-rehearsal")]
+mod updates;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
@@ -88,7 +91,8 @@ fn confirm_quit(window: tauri::WebviewWindow) {
 }
 
 fn main() {
-    let context = tauri::generate_context!();
+    let mut context = tauri::generate_context!();
+    context.package_info_mut().version = about::version();
     #[cfg(target_os = "macos")]
     let context = frame::configure(context);
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_store::Builder::new().build());
@@ -99,6 +103,10 @@ fn main() {
                 tray::dispatch(app, "quit");
             }
         });
+    }
+    #[cfg(feature = "update-rehearsal")]
+    if context.config().plugins.0.contains_key("updater") {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     }
     // Only register launch-at-login for an installed or locally bundled app.
     // A development binary would launch without its Vite server at login.
@@ -118,6 +126,16 @@ fn main() {
     builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            about::about,
+            about::open_releases,
+            #[cfg(feature = "update-rehearsal")]
+            updates::check_update,
+            #[cfg(feature = "update-rehearsal")]
+            updates::cancel_update,
+            #[cfg(feature = "update-rehearsal")]
+            updates::download_update,
+            #[cfg(feature = "update-rehearsal")]
+            updates::install_update,
             confirm_quit,
             offer_setup,
             shortcuts::bindings,
@@ -163,6 +181,8 @@ fn main() {
             if matches!(event, WindowEvent::Destroyed) && window.label() == "settings" {
                 location::closed();
                 shortcuts::end_capture();
+                #[cfg(feature = "update-rehearsal")]
+                updates::clear();
                 if let Some(scene) = window.app_handle().get_webview_window("main") {
                     placement::end_preview(&scene, false);
                     let _ = scene.emit_to("main", "welkin:preview-end", ());

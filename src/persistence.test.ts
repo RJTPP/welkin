@@ -8,7 +8,7 @@ vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }))
 vi.mock('@tauri-apps/api/event', () => ({ emit: mock.emit }))
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
-    async get() { return mock.stored }
+    async get(key: string) { return key === 'preferences' ? mock.stored : undefined }
     async set(_key: string, value: unknown) { mock.stored = value }
     save = mock.save
   },

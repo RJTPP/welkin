@@ -84,6 +84,12 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(list(package.notices.frontend({"dependencies": {"svelte": nested}})),
                          [Path("svelte"), Path("clsx")])
 
+    def test_suncalc_license_is_specific_to_reviewed_version(self):
+        license_for = package.notices.frontend_license
+        self.assertEqual(license_for({"name": "suncalc", "version": "1.9.0"}), "BSD-2-Clause")
+        self.assertIsNone(license_for({"name": "suncalc", "version": "2.0.0"}))
+        self.assertEqual(license_for({"name": "other", "version": "1.9.0", "license": "MIT"}), "MIT")
+
 
 if __name__ == "__main__":
     unittest.main()

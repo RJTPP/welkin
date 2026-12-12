@@ -13,9 +13,17 @@ def license_files(folder):
 
 
 def frontend(package):
-    for dep in package.get("dependencies", {}).values():
-        yield Path(dep["path"])
-        yield from frontend(dep)
+    for key in ("dependencies", "optionalDependencies"):
+        for dep in package.get(key, {}).values():
+            yield Path(dep["path"])
+            yield from frontend(dep)
+
+
+def frontend_license(package):
+    # SunCalc 1.9.0 ships the two-clause BSD text only in LICENSE.
+    if (package["name"], package["version"]) == ("suncalc", "1.9.0"):
+        return package.get("license", "BSD-2-Clause")
+    return package.get("license")
 
 
 def generate(source, env):
@@ -35,6 +43,9 @@ def generate(source, env):
                             "--filter-platform", "aarch64-apple-darwin"))
     crates = {p["name"]: Path(p["manifest_path"]).parent for p in graph["packages"]}
     (root,) = json.loads(read("pnpm", "list", "--prod", "--depth", "Infinity", "--json"))
+    expected = json.loads((source / "package.json").read_text())["dependencies"]
+    if set(expected) != set(root.get("dependencies", {})):
+        raise ValueError("Production dependency inventory does not match package.json")
     groups = defaultdict(set)
 
     def record(name, version, license_id, url, texts):
@@ -59,7 +70,8 @@ def generate(source, env):
             files = license_files(crates[shared[name]])
         texts = [f.read_text() for f in files]
         if not files and p["repository"] == "https://github.com/madsmtm/objc2" and "MIT" in p["license"]:
-            texts = ["MIT License\nCopyright (c) Mads Marquart and objc2 contributors\n\n" + terms]
+            texts = ["objc2 contributors · MIT License\n"
+                     "https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md\n\n" + terms]
         record(name, version, p["license"], f"https://crates.io/crates/{name}/{version}/download", texts)
 
     for path in sorted(set(frontend(root))):
@@ -70,10 +82,9 @@ def generate(source, env):
             files += license_files(crates[name.replace("@tauri-apps/", "tauri-")])
         texts = [f.read_text() for f in files]
         if not files and name in ("locate-character", "is-reference") and p["license"] == "MIT":
-            texts = [f"MIT License\nCopyright (c) {p['author']}\n\n" + terms]
-        # SunCalc 1.9.0 ships the two-clause BSD text only in LICENSE.
-        license_id = p.get("license") or {("suncalc", "1.9.0"): "BSD-2-Clause"}.get((name, version))
-        record(name, version, license_id, f"https://www.npmjs.com/package/{name}/v/{version}", texts)
+            texts = [f"Author: {p['author']}\nMIT License\n\n" + terms]
+        record(name, version, frontend_license(p),
+               f"https://www.npmjs.com/package/{name}/v/{version}", texts)
 
     with (folder / "ThirdParty.txt").open("w", encoding="utf-8") as out:
         print("Welkin third-party notices\n", file=out)

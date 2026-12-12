@@ -109,6 +109,24 @@ hidden interval. Add the elapsed times and draw counts of any pieces
 of that interval. Discard interrupted trials with additional visibility
 changes. A still interval may include the minute update.
 
+Save each trial's complete standard output separately. Run three or more
+trials per build under the same power, display and visibility conditions.
+
+```sh
+python3 scripts/summarize_benchmark.py trial-1.log trial-2.log trial-3.log
+```
+
+The summary shows medians and ranges. It rejects incomplete visibility
+sequences and flags draws reported during the hidden interval. Keep a
+locked or sleeping display separate from a visible trial. A zero draw
+count throughout an obscured session cannot establish the visible rate.
+For a workday check use the ordinary app with the benchmark disabled.
+Record host and WebKit memory separately after startup settles, after
+repeatedly using Settings and after wake. Track display, idle and power
+transitions with their timestamps. Compare the same scene size and motion
+preference. Keep synthetic timer and visibility tests separate from device
+observations.
+
 ### Keyboard commands
 
 The focused webview sends named commands to the same dispatcher as the

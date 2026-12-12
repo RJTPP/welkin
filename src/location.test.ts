@@ -81,3 +81,24 @@ it('cannot initiate a cancelled request after delayed token allocation', async (
   await vi.advanceTimersByTimeAsync(0)
   expect(request).not.toHaveBeenCalled()
 })
+
+it('releases all location timers across repeated Settings sessions', async () => {
+  const cancelled: number[] = []
+  const change = vi.fn()
+  let token = 0
+  for (let cycle = 0; cycle < 100; cycle++) {
+    const task = create(change, async (action,id) => {
+      if (action === 'cancel') cancelled.push(id)
+      return action === 'start' ? 'permission' : 'finding'
+    }, async () => ++token)
+    task.start()
+    await vi.advanceTimersByTimeAsync(500)
+    task.cancel()
+    task.cancel()
+    expect(vi.getTimerCount()).toBe(0)
+  }
+  change.mockClear()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(change).not.toHaveBeenCalled()
+  expect(cancelled).toEqual(Array.from({length: 100}, (_,i) => i + 1))
+})

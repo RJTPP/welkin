@@ -5,6 +5,14 @@ import { lightingAt, skyAt, skyLabel } from './time'
 const utc = { ...defaultSettings, timeZone: 'UTC' }
 const instant = (hour: number, minute = 0) => new Date(Date.UTC(2026, 2, 21, hour, minute))
 
+test('changing the manual zone immediately changes daylight at the same instant', () => {
+  const noon = instant(12)
+  const original = skyAt(noon, utc)
+  expect(original.day).toBe(1)
+  expect(skyAt(noon, { ...utc, timeZone: 'Pacific/Tarawa' }).night).toBe(1)
+  expect(skyAt(noon, utc)).toEqual(original)
+})
+
 test('matched dawn and dusk have opposite palettes with the same exposure', () => {
   const dawn = skyAt(instant(6, 15), utc)
   const dusk = skyAt(instant(17, 45), utc)

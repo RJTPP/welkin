@@ -4,7 +4,7 @@ import { materialMap, type Paintings } from '../scene/painting'
 import { motionAt } from '../scene/motion'
 import type { skyAt } from '../scene/time'
 
-type Frame = ReturnType<typeof skyAt> & { seconds: number }
+type Sky = Readonly<ReturnType<typeof skyAt>>
 
 function link(gl: WebGL2RenderingContext, fragment: string) {
   const program = gl.createProgram()
@@ -54,6 +54,9 @@ export class Compositor {
   private readonly program
   private readonly locations
   private readonly textures: WebGLTexture[] = []
+  private lastSky?: Sky
+  private viewportWidth = 0
+  private viewportHeight = 0
   readonly textureBytes: number
 
   constructor(canvas: HTMLCanvasElement, paintings: Paintings) {
@@ -63,8 +66,9 @@ export class Compositor {
     if (!gl || gl.isContextLost()) throw new Error('WebGL 2 unavailable')
     this.gl = gl
     this.program = link(gl, skyFragment)
-    const map = materialMap()
+    let map: HTMLCanvasElement | undefined
     try {
+      map = materialMap()
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
         'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
@@ -93,23 +97,33 @@ export class Compositor {
       this.dispose()
       throw error
     } finally {
-      map.width = 0
+      if (map) map.width = 0
     }
   }
 
-  draw(frame: Frame) {
+  draw(sky: Sky, seconds: number) {
     const { gl, locations } = this
-    if (gl.isContextLost() || !gl.drawingBufferWidth || !gl.drawingBufferHeight) return
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
-    gl.uniform2f(locations.sun, frame.sunX, frame.sunY)
-    gl.uniform2f(locations.moon, frame.moonX, frame.moonY)
-    gl.uniform1f(locations.altitude, frame.elevation)
-    gl.uniform1f(locations.day, frame.day)
-    gl.uniform1f(locations.night, frame.night)
-    gl.uniform1f(locations.morning, frame.morning)
-    gl.uniform1f(locations.lamps, frame.lamps)
-    gl.uniform1f(locations.phase, frame.phase)
-    const motion = motionAt(frame.seconds)
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
+    if (gl.isContextLost() || !width || !height) return
+    if (width !== this.viewportWidth || height !== this.viewportHeight) {
+      gl.viewport(0, 0, width, height)
+      this.viewportWidth = width
+      this.viewportHeight = height
+    }
+    // The scheduler reuses an immutable sky sample across motion frames.
+    // Each new program starts with an empty cache, including after context loss.
+    if (sky !== this.lastSky) {
+      gl.uniform2f(locations.sun, sky.sunX, sky.sunY)
+      gl.uniform2f(locations.moon, sky.moonX, sky.moonY)
+      gl.uniform1f(locations.altitude, sky.elevation)
+      gl.uniform1f(locations.day, sky.day)
+      gl.uniform1f(locations.night, sky.night)
+      gl.uniform1f(locations.morning, sky.morning)
+      gl.uniform1f(locations.lamps, sky.lamps)
+      gl.uniform1f(locations.phase, sky.phase)
+      this.lastSky = sky
+    }
+    const motion = motionAt(seconds)
     gl.uniform1f(locations.cycle, motion.angle)
     gl.uniform4f(locations.cloudOrigins, motion.bankX, motion.bankY, motion.wispsX, motion.wispsY)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

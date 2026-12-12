@@ -4,7 +4,7 @@ import { attachWindow } from './window'
 const { draw, dispose } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn() }))
 vi.mock('./compositor', () => ({
   Compositor: class {
-    draw = draw
+    draw(sky: object, seconds: number) { draw({ ...sky, seconds }) }
     dispose = dispose
   },
 }))

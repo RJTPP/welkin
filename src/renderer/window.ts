@@ -105,7 +105,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       lastSecond = second
       sky = skyAt(instant, settings)
     }
-    renderer.draw({ ...sky, seconds: phase })
+    renderer.draw(sky, phase)
     measure?.record(performance.now() - now.tick)
     schedule(still)
   }

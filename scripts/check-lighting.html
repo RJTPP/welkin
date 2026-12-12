@@ -15,6 +15,7 @@
 
 <script type="module">
   import { Compositor } from '../src/renderer/compositor.ts'
+  import { LOOP_SECONDS } from '../src/scene/motion.ts'
   import { loadPaintings, materialMap } from '../src/scene/painting.ts'
   import { skyAt } from '../src/scene/time.ts'
   import { defaultSettings } from '../src/settings.ts'
@@ -49,6 +50,83 @@
       for (let c = 0; c < 3; c++) sum[c] += data[i + c]
     }
     return sum.map(value => value / (width * height))
+  }
+
+  function checkMotion(renderer, gl, settings) {
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
+    function frame(time, seconds, date = '2026-06-29') {
+      const instant = new Date(date + 'T' + time + ':00Z')
+      renderer.draw({ ...skyAt(instant, settings), seconds })
+      const pixels = new Uint8Array(width * height * 4)
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      check(gl.getError() === gl.NO_ERROR, time + ' motion readback')
+      return pixels
+    }
+
+    // Sample in the same top-left coordinates as the visible canvases.
+    const index = (x, y) => 4 * ((height - 1 - y) * width + x)
+    for (const time of ['12:00', '17:45']) {
+      const start = frame(time, 0)
+      const moved = frame(time, 105)
+      function changes(x, y, w, h) {
+        let count = 0
+        for (let row = y; row < y + h; row++) {
+          for (let col = x; col < x + w; col++) {
+            const i = index(col, row)
+            if (start[i] !== moved[i] || start[i + 1] !== moved[i + 1] || start[i + 2] !== moved[i + 2]) count++
+          }
+        }
+        return count
+      }
+      check(changes(20, 25, 350, 115) > 100, time + ' cloud drift')
+      check(changes(294, 221, 42, 9) > 15, time + ' water glints')
+      for (const [name, x, y, w, h] of [
+        ['lamp', 68, 179, 16, 14], ['roofs and windows', 105, 205, 144, 40],
+        ['desk', 15, 266, 450, 47], ['riverbank', 279, 246, 115, 7],
+        ['bridge pier', 313, 214, 1, 5],
+      ]) check(!changes(x, y, w, h), time + ' stationary ' + name)
+      // Byte comparisons are only between identical inputs on the same GPU.
+      const frameEnd = frame(time, LOOP_SECONDS)
+      check(start.every((v, i) => v === frameEnd[i]), time + ' seamless cycle')
+      frame('00:00', 31, '2026-12-21')
+      const rewound = frame(time, 105)
+      check(moved.every((v, i) => v === rewound[i]), time + ' repeatable after rewind')
+    }
+
+    // Comparing 0 to 600 alone cannot catch a non-periodic shader term.
+    // Compare the last quarter-second with its neighbours in each region.
+    for (const [time, firstRow, lastRow] of [
+      ['12:00', 20, 170], ['17:45', 219, 241], ['23:59', 20, 170],
+    ]) {
+      const strip = seconds => frame(time, seconds).subarray(index(0, lastRow), index(0, firstRow))
+      const distance = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0)
+      const before = strip(LOOP_SECONDS - .5)
+      const last = strip(LOOP_SECONDS - .25)
+      const start = strip(0)
+      const after = strip(.25)
+      const typical = Math.max(distance(before, last), distance(start, after))
+      check(typical > 0 && distance(last, start) < 1.5 * typical, time + ' smooth wrap')
+    }
+
+    // Find panes by their evening color, independent of their hashed schedule.
+    // At mid-transition some should be almost lit and others still almost dark.
+    const off = frame('17:30', 0)
+    const middle = frame('17:54', 0)
+    const on = frame('18:20', 0)
+    const replay = frame('17:54', 105)
+    let early = 0, late = 0, unstable = 0
+    for (let y = 204; y < 249; y++) {
+      for (let x = 103; x < 256; x++) {
+        const i = index(x, y)
+        if (on[i] < 165 || on[i] - on[i + 2] < 55 || on[i] - off[i] < 60) continue
+        const progress = (middle[i] - off[i]) / (on[i] - off[i])
+        if (progress > .85) early++
+        if (progress < .15) late++
+        if (middle[i] !== replay[i]) unstable++
+      }
+    }
+    check(early > 0 && late > 0, 'staggered city lights')
+    check(unstable === 0, 'city schedule independent of motion phase')
   }
 
   async function run() {
@@ -92,6 +170,7 @@
       const moving = patch(gl, Math.round(summer.sunX * canvas.width) - 2, 221, 4, 4)
       const fixed = patch(gl, 316, 221, 4, 4)
       check(moving[0] > fixed[0] + 25, 'summer reflection follows sun')
+      checkMotion(renderer, gl, settings)
     } finally {
       renderer.dispose()
     }

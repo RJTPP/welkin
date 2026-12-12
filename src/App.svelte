@@ -47,9 +47,9 @@
     }
   }
 
-  function changePreview(date?: Date) {
+  function changePreview(date?: Date, seconds?: number) {
     preview = date
-    scene?.preview(date)
+    scene?.preview(date, seconds)
   }
 
   async function showSettings() {
@@ -139,7 +139,7 @@
         {/if}
       </div>
     </section>
-    {#if lab && scene}<Preview change={changePreview} />{/if}
+    {#if lab && scene}<Preview change={changePreview} motionSeconds={scene.motionSeconds} />{/if}
   </main>
   {#if editing}
     <dialog bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>

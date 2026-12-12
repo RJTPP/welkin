@@ -9,3 +9,7 @@
 - Added a browser preview for testing dates, times and visual transitions.
 - Gave sunrise and sunset distinct light, tied the desk shadow and river
   reflection to the sun, and separated the lamp and city lights from daylight.
+- Added slow cloud drift, ripples in reflected light and staggered window
+  lights at twilight. Clouds, glints and stars pause with Reduce Motion or
+  after five minutes of inactivity on Mac.
+- Added separate controls for motion and time of day in the browser preview.

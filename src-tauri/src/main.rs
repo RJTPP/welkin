@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ambient;
 #[cfg(feature = "benchmark")]
 mod benchmark;
 mod location;
@@ -62,7 +63,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_settings,
             location::locate,
-            location::on_battery,
+            ambient::ambient_state,
             #[cfg(feature = "benchmark")]
             benchmark::report_benchmark
         ])

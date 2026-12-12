@@ -1,6 +1,7 @@
 import vertex from './quad.vert?raw'
 import skyFragment from './sky.frag?raw'
 import { materialMap, type Paintings } from '../scene/painting'
+import { motionAt } from '../scene/motion'
 import type { skyAt } from '../scene/time'
 
 type Frame = ReturnType<typeof skyAt> & { seconds: number }
@@ -66,7 +67,7 @@ export class Compositor {
     try {
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
-        'sun', 'moon', 'phase', 'altitude', 'seconds', 'day', 'night', 'morning', 'lamps',
+        'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
         'master', 'daylight', 'regions')
       let bytes = 0
       const upload = (source: HTMLImageElement | HTMLCanvasElement, name: 'master' | 'daylight' | 'regions') => {
@@ -108,7 +109,9 @@ export class Compositor {
     gl.uniform1f(locations.morning, frame.morning)
     gl.uniform1f(locations.lamps, frame.lamps)
     gl.uniform1f(locations.phase, frame.phase)
-    gl.uniform1f(locations.seconds, frame.seconds)
+    const motion = motionAt(frame.seconds)
+    gl.uniform1f(locations.cycle, motion.angle)
+    gl.uniform4f(locations.cloudOrigins, motion.bankX, motion.bankY, motion.wispsX, motion.wispsY)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 

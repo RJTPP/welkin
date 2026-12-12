@@ -18,17 +18,28 @@ recreates GPU resources. The sunset painting is the fallback without WebGL.
 - **Svelte 5** provides the clock and settings. Vite and pnpm support
   frontend development and a browser preview.
 
-The renderer samples wall time rather than accumulating elapsed frames.
-It stops scheduling draws when the document is hidden, and rechecks
-the time on return. Ambient motion runs at up to 15 FPS or about 4 FPS
-on battery. Reduce Motion freezes decorative movement and keeps live
-lighting updates at minute boundaries. The default schedule and manual
-overrides use local wall time. With coordinates, solar altitude remains
-defined through polar seasons even when there is no sunrise or sunset.
+The renderer samples wall time for astronomy, shadows, the lamp and
+city lights. The default schedule and manual overrides use local wall
+time. With coordinates, solar altitude remains defined through polar
+seasons even when there is no sunrise or sunset.
 
-See [the desktop and rendering decision](decisions/001-desktop-rendering.md)
-and [lighting the river scene](decisions/002-scene-lighting.md) for the
-trade-offs and validation needed.
+Clouds, glints and stars share a ten-minute cycle. The drawing timer
+waits 67 ms between animated frames or 250 ms on battery. Reduce Motion
+and idle pause this cycle and keep live lighting on minute boundaries.
+A fixed preview with motion paused needs no drawing timer. A hidden
+document or lost context stops drawing and polling. On return, the
+renderer samples the current time and skips missed frames.
+
+On Mac the scene requests battery, idle and full window occlusion flags
+every 15 seconds while active. macOS provides an aggregate inactivity
+duration. After five minutes the scene counts as idle. While idle or
+fully covered, it checks for a return every three seconds. Reported
+occlusion stops drawing. No input events are collected. A failed query
+defaults to active on external power until the next sample.
+
+See the decisions on [desktop rendering](decisions/001-desktop-rendering.md),
+[lighting](decisions/002-scene-lighting.md) and
+[ambient motion](decisions/003-ambient-motion.md).
 
 ## Desktop benchmark
 
@@ -39,7 +50,8 @@ VITE_BENCHMARK=1 pnpm tauri build --no-bundle --features benchmark
 src-tauri/target/release/welkin
 ```
 
-Keep the window visible. The benchmark requests nine seconds of animation
+Keep the window visible. The benchmark ignores the idle flag and still
+honors Reduce Motion, battery and occlusion. It requests nine seconds of animation
 and nine of stillness, hides at 18 seconds and restores at 33 seconds.
 Quit after the final report at about 42 seconds. Visibility events split
 the samples. Check for unexpected occlusion and note whether Reduce Motion

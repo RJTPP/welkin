@@ -42,13 +42,21 @@ secondary sample 0.154–0.986 in normalized texture coordinates. Leave the
 margins intact when adjusting travel. Keep the vertical samples below 1
 even at the lowest point of the skyline.
 
+The [motion cycle](../src/scene/motion.ts) moves the cloud bank once
+and the high wisps twice in ten minutes. At twilight, highlights from
+the upper layer pass over the original horizon. Reflected glints and
+star brightness use whole multiples of the same cycle to avoid a jump
+at the seam. The plant and vine stay fixed against the frame.
+
 The [solar curves](../src/scene/time.ts) control daylight, night, the
 morning palette and artificial light independently. Sun height sets
 exposure. Its horizontal projection distinguishes a pale dawn on the
 left from a warm evening on the right. Light changes continuously as the
 sun crosses the horizon. The reflection can disappear when the sun moves
 away from the river. The phase and position of the moon are independent
-of the painted disc.
+of the painted disc. Each group of city windows has a fixed offset
+based on its position in the painting. These lights and the patch of
+lamplight on the desk follow solar elevation even with motion paused.
 
 If the composition changes, update the masks, the original disc and cup
 coordinates, the placement of the lamp and the samples in the

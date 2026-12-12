@@ -370,3 +370,36 @@ test('motion preference pauses decoration and can be reversed', async () => {
   expect(draw.mock.calls.length).toBeGreaterThan(count + 5)
   scene.dispose()
 })
+
+test('preview, apply and discard cycles keep one schedule and never wake a hidden window', async () => {
+  const probe = vi.fn(async () => active)
+  const { scene, doc, motion } = await setup(false, probe)
+  await vi.advanceTimersByTimeAsync(0)
+  for (let cycle = 0; cycle < 50; cycle++) {
+    const applied = { ...defaultSettings, motion: cycle % 2 === 0 }
+    scene.configure(applied)
+    scene.configure({ ...applied, opacity: 50, motion: !applied.motion })
+    scene.configure(applied)
+    expect(vi.getTimerCount()).toBe(2)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    draw.mockClear()
+    probe.mockClear()
+    scene.configure(defaultSettings)
+    scene.configure(applied)
+    motion.dispatchEvent(new Event('change'))
+    scene.ambientChanged(true)
+    await vi.advanceTimersByTimeAsync(65_000)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(probe).not.toHaveBeenCalled()
+    expect(draw).not.toHaveBeenCalled()
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(draw).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ date: new Date() }))
+    expect(probe).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(2)
+  }
+  scene.dispose()
+  expect(vi.getTimerCount()).toBe(0)
+})

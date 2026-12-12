@@ -1,4 +1,4 @@
-import { getMoonIllumination, getMoonPosition, getPosition } from 'suncalc'
+import { getMoonIllumination, getMoonPosition, getPosition, getTimes } from 'suncalc'
 import type { Settings } from '../settings'
 
 const radians = Math.PI / 180
@@ -30,6 +30,19 @@ function manualSun(date: Date, settings: Settings) {
   return { elevation: 60 * Math.sin(angle), eastWest: -Math.cos(angle), angle }
 }
 
+// SunCalc's illuminated-limb angle switches sign near a full moon. Use
+// unwrapped half-day samples for the illustrative orbit so this change
+// cannot move the disc a whole diameter between successive frames.
+function orbitPhase(date: Date) {
+  const interval = 12 * 3600_000
+  const time = date.getTime()
+  const start = Math.floor(time / interval) * interval
+  const a = getMoonIllumination(new Date(start)).phase
+  const b = getMoonIllumination(new Date(start + interval)).phase
+  const delta = b - a
+  return a + (delta - Math.round(delta)) * (time - start) / interval
+}
+
 export function skyAt(date: Date, settings: Settings) {
   const { latitude, longitude } = settings
   const { phase } = getMoonIllumination(date)
@@ -50,7 +63,7 @@ export function skyAt(date: Date, settings: Settings) {
 
   // With no coordinates the moon follows a phase-shifted illustrative arc.
   const moon = located ? getMoonPosition(date, latitude, longitude) : null
-  const lunarAngle = sun.angle - phase * tau
+  const lunarAngle = moon ? 0 : sun.angle - orbitPhase(date) * tau
   const moonHeight = moon ? Math.sin(moon.altitude) : Math.sin(lunarAngle)
   const moonOffset = moon
     ? Math.sin(moon.azimuth) * Math.cos(moon.altitude)
@@ -70,7 +83,14 @@ export function skyLabel(date: Date, settings: Settings): string {
   const { elevation, sunX } = skyAt(date, settings)
   if (elevation < -12) return 'Night'
   if (elevation < -3) return 'Blue hour'
-  if (elevation < 1) return sunX < 0.5 ? 'Sunrise' : 'Sunset'
+  if (elevation < 1) {
+    const { latitude, longitude } = settings
+    if (!settings.sunrise && latitude !== null && longitude !== null) {
+      const events = getTimes(date, latitude, longitude)
+      if (!Number.isFinite(events.sunrise.getTime())) return 'Twilight'
+    }
+    return sunX < 0.5 ? 'Sunrise' : 'Sunset'
+  }
   if (elevation < 7) return 'Golden hour'
   return 'Daylight'
 }

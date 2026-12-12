@@ -41,3 +41,14 @@ test('longitude changes solar time and lunar phase evolves over the month', () =
   const fortnight = skyAt(new Date(+instant(12) + 14 * 86400000), location)
   expect(Math.abs(noon.phase - fortnight.phase)).toBeGreaterThan(0.4)
 })
+
+test('polar twilight does not announce a sunrise or sunset without crossings', () => {
+  const pole = { ...utc, latitude: 90, longitude: 0 }
+  expect(skyLabel(new Date('2026-03-18T12:00Z'), pole)).toBe('Twilight')
+})
+
+test('the illustrative moon moves smoothly through the full moon limb change', () => {
+  const before = skyAt(new Date('2026-06-29T23:37:23Z'), utc)
+  const after = skyAt(new Date('2026-06-29T23:37:24Z'), utc)
+  expect(Math.hypot((after.moonX - before.moonX) * 480, (after.moonY - before.moonY) * 320)).toBeLessThan(0.1)
+})

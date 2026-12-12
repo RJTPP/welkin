@@ -11,8 +11,9 @@ vi.mock('./compositor', () => ({
 vi.mock('../scene/painting', () => ({ loadPaintings: async () => ({}) }))
 vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date }) }))
 
-async function setup(reduced = false) {
+async function setup(reduced = false, invoke?: () => Promise<boolean>) {
   vi.useFakeTimers()
+  vi.stubGlobal('isTauri', !!invoke)
   vi.setSystemTime(new Date('2026-04-21T12:00:00Z'))
   const motion = Object.assign(new EventTarget(), { matches: reduced })
   const doc = Object.assign(new EventTarget(), { hidden: false })
@@ -21,7 +22,7 @@ async function setup(reduced = false) {
   }) as HTMLCanvasElement
   vi.stubGlobal('matchMedia', () => motion)
   vi.stubGlobal('document', doc)
-  vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, devicePixelRatio: 2 }))
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, devicePixelRatio: 2, __TAURI_INTERNALS__: { invoke } }))
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   const failure = vi.fn()
   const scene = attachWindow(canvas, failure)
@@ -73,4 +74,21 @@ test('context loss pauses drawing until resources can be recreated', async () =>
   expect(draw).toHaveBeenCalledTimes(2)
   expect(failure).toHaveBeenLastCalledWith('')
   scene.dispose()
+})
+
+test('only the latest battery result controls scheduling after hide and restore', async () => {
+  const replies: Array<(onBattery: boolean) => void> = []
+  const invoke = vi.fn(() => new Promise<boolean>(resolve => replies.push(resolve)))
+  const { scene, doc } = await setup(false, invoke)
+  expect(replies).toHaveLength(1)
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  replies[1](true)
+  replies[0](false)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(draw).toHaveBeenCalledTimes(6)
+  scene.dispose()
+  expect(vi.getTimerCount()).toBe(0)
 })

@@ -13,15 +13,19 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   let preview: Date | undefined
   let powerTimer: number | undefined
   let battery = false
+  let powerRequest = 0
   let generation = 0
   let lastSecond = -1
   let sky: ReturnType<typeof skyAt>
   async function checkPower() {
+    const request = ++powerRequest
     clearTimeout(powerTimer)
     if (!isTauri() || document.hidden) return
     const id = generation
-    battery = await invoke<boolean>('on_battery').catch(() => false)
-    if (id === generation && !document.hidden) powerTimer = window.setTimeout(checkPower, 60_000)
+    const next = await invoke<boolean>('on_battery').catch(() => false)
+    if (request !== powerRequest || id !== generation || document.hidden) return
+    battery = next
+    powerTimer = window.setTimeout(checkPower, 60_000)
   }
   let timer: number | undefined
   let measure: ReturnType<typeof startMeasurement> | undefined

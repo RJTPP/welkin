@@ -110,7 +110,7 @@
 
   function closeSettings(saved: boolean) {
     if (desktop) {
-      void desktop.close()
+      return desktop.close()
     } else if (panel) {
       location.search = ''
     } else {

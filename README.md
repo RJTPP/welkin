@@ -85,7 +85,10 @@ clock continues over a still sunset.
 
 The sky works offline. Only **Use my location** asks macOS Location
 Services for a one-time fix. You can decline and still use all the manual
-controls.
+controls. In the next beta, choose **Cancel request** to stop waiting
+without losing other edits. Entering coordinates also stops a pending
+lookup. If a request times out after 30 seconds, check Location Services
+in System Settings or enter the daylight hours manually.
 
 Welkin rounds coordinates to two decimal places and stores them on your
 Mac when you save. Choose **Clear coordinates** and **Save** to remove

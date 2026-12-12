@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { locationRequest } from './location'
   import { onMount } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
   import { listen, type UnlistenFn } from '@tauri-apps/api/event'
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
   import { defaultSettings, readSettings, saveSettings, validateSettings } from './settings'
 
-  let { close }: { close: (saved: boolean) => void } = $props()
+  let { close }: { close: (saved: boolean) => void | Promise<void> } = $props()
   const native = isTauri()
   const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const zones = Intl.supportedValuesOf?.('timeZone') ?? []
@@ -44,6 +45,7 @@
 
   onMount(() => {
     let disposed = false
+    const wake = native ? listen('welkin:ambient', lookup.resume).catch(() => undefined) : undefined
     async function init() {
       try {
         draft = await readSettings()
@@ -66,6 +68,8 @@
     }
     void init()
     return () => {
+      lookup.cancel()
+      void wake?.then(stop => stop?.())
       disposed = true
       interactionRevision++
       unlisten?.()
@@ -73,23 +77,28 @@
   })
 
   function clearCoordinates() {
+    locationMessage = ''
     draft.latitude = null
     draft.longitude = null
     message = ''
   }
 
-  async function locate() {
-    message = ''
-    locating = true
-    try {
-      const [latitude, longitude] = await invoke<[number, number]>('locate')
-      draft.latitude = Number(latitude.toFixed(2))
-      draft.longitude = Number(longitude.toFixed(2))
-    } catch (error) {
-      message = typeof error === 'string' ? error : 'Location unavailable. Enter coordinates or set daylight hours below.'
-    } finally {
-      locating = false
-    }
+  let locationMessage = $state('')
+  function manual() {
+    lookup.cancel()
+    locationMessage = ''
+  }
+
+  const lookup = locationRequest((phase, text, fix) => {
+    locating = phase !== null
+    locationMessage = text
+    if (fix) [draft.latitude, draft.longitude] = fix
+  })
+
+  function dismiss() {
+    if (saving) return
+    lookup.cancel()
+    void finish(false)
   }
 
   async function submit(event: SubmitEvent) {
@@ -103,6 +112,7 @@
       sunrise: override ? draft.sunrise : '',
       sunset: override ? draft.sunset : '',
     }
+    locationMessage = ''
     message = validateSettings(value)
     if (message) return
     saving = true
@@ -146,21 +156,35 @@
         return
       }
     }
-    close(true)
+    await finish(true)
+  }
+
+  async function finish(saved: boolean) {
+    try {
+      await close(saved)
+    } catch {
+      saving = false
+      message = 'Could not close Settings. Try the window close button.'
+    }
   }
 </script>
+
+<svelte:window onfocus={lookup.resume} onkeydown={event => {
+  if (event.key === 'Escape') dismiss()
+}} />
+<svelte:document onvisibilitychange={lookup.resume} />
 
 <form aria-label="Welkin settings" onsubmit={submit} autocomplete="off">
   <fieldset disabled={loading || saving}>
     <div class="heading">
       <h2>Local sky</h2>
       {#if native}
-        <button type="button" class="locate" disabled={locating} onclick={locate}>
+        <button type="button" class="locate" onclick={() => locating ? lookup.cancel() : lookup.start()}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="6.6"/><circle cx="10" cy="10" r="2"/>
             <path d="M10 0v5m0 10v5M0 10h5m10 0h5"/>
           </svg>
-          {locating ? 'Locating…' : 'Use my location'}
+          {locating ? 'Cancel request' : 'Use my location'}
         </button>
       {/if}
     </div>
@@ -168,17 +192,17 @@
     <div class="pair">
       <label>Latitude
         <input type="number" step="any" min="-90" max="90" placeholder="−90 to 90"
-          bind:value={draft.latitude} disabled={locating} />
+          bind:value={draft.latitude} oninput={manual} />
       </label>
       <label>Longitude
         <input type="number" step="any" min="-180" max="180" placeholder="−180 to 180"
-          bind:value={draft.longitude} disabled={locating} />
+          bind:value={draft.longitude} oninput={manual} />
       </label>
     </div>
     <div class="hint">
       {#if hasCoordinates}
         <p>Update after travel.</p>
-        <button type="button" class="clear" disabled={locating} onclick={clearCoordinates}>Clear coordinates</button>
+        <button type="button" class="clear" onclick={() => { lookup.cancel(); clearCoordinates() }}>Clear coordinates</button>
       {:else if override}
         <p>Daylight follows your hours below.</p>
       {:else}
@@ -247,8 +271,9 @@
   </fieldset>
 
   <footer>
+    {#if locationMessage}<p role="status">{locationMessage}</p>{/if}
     {#if message}<p role="alert">{message}</p>{/if}
-    <button type="button" disabled={saving} onclick={() => close(false)}>Cancel</button>
+    <button type="button" disabled={saving} onclick={dismiss}>Cancel</button>
     <button type="submit" disabled={saving || locating || loading}>{saving ? 'Saving…' : 'Save'}</button>
   </footer>
 </form>

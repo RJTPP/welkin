@@ -32,7 +32,7 @@
     // A settings notification can arrive while the initial read is in flight.
     const current = ++revision
     try {
-      const next = await readSettings()
+      const next = import.meta.env.VITE_BENCHMARK === '1' ? defaultSettings : await readSettings()
       if (!scene || current !== revision) return
       settings = next
       scene.configure(next)

@@ -84,16 +84,28 @@ export async function readSettings(): Promise<Settings> {
   return sanitizeSettings(value)
 }
 
-export async function saveSettings(settings: Settings): Promise<void> {
+export async function saveSettings(settings: Settings): Promise<'saved' | 'refresh-needed'> {
   const error = validateSettings(settings)
   if (error) throw new Error(error)
   const value = sanitizeSettings(settings)
   if (isTauri()) {
-    await store.set('preferences', value)
-    await store.save()
+    const previous = await readSettings()
+    try {
+      await store.set('preferences', value)
+      await store.save()
+    } catch (error) {
+      // Store can flush its in-memory values again when the app exits.
+      await store.set('preferences', previous)
+      throw error
+    }
     // Notify the main window without broadcasting coordinates.
-    await emit('welkin:settings')
+    try {
+      await emit('welkin:settings')
+    } catch {
+      return 'refresh-needed'
+    }
   } else {
     localStorage.setItem(previewKey, JSON.stringify(value))
   }
+  return 'saved'
 }

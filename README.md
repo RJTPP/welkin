@@ -12,7 +12,7 @@ outside has changed.
 
 ## First working window
 
-Welkin runs locally on Apple Silicon Macs. You'll see a river city from
+Welkin targets Apple Silicon Macs with macOS 13.3 or later. You'll see a river city from
 a desk at the window. Drag the scene to move it or resize from an edge.
 Hover to see the time and controls. Closing the scene hides it. Use the
 sunrise icon in the menu bar to show it again, open Settings or quit.

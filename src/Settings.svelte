@@ -25,7 +25,7 @@
       } catch {
         message = 'Could not load settings. Saving will replace them.'
       }
-      if (native) {
+      if (native && import.meta.env.PROD) {
         initialAutostart = await isEnabled().catch(() => undefined)
         autostart = initialAutostart ?? false
       }
@@ -63,7 +63,11 @@
     if (message) return
     saving = true
     try {
-      await saveSettings(value)
+      if (await saveSettings(value) === 'refresh-needed') {
+        message = 'Preferences saved. Restart Welkin to refresh the scene. Login settings were unchanged.'
+        saving = false
+        return
+      }
     } catch {
       message = 'Could not save your preferences. Please try again.'
       saving = false

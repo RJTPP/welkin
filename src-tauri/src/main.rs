@@ -46,9 +46,19 @@ fn reveal(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_store::Builder::new().build())
-        .plugin(tauri_plugin_autostart::Builder::new().build())
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_store::Builder::new().build());
+    // Only register launch-at-login for an installed or locally bundled app.
+    // A development binary would launch without its Vite server at login.
+    if !cfg!(any(debug_assertions, feature = "benchmark"))
+        && std::env::current_exe().is_ok_and(|exe| {
+            !cfg!(target_os = "macos")
+                || exe.ancestors().nth(3).and_then(|p| p.extension())
+                    == Some(std::ffi::OsStr::new("app"))
+        })
+    {
+        builder = builder.plugin(tauri_plugin_autostart::Builder::new().build());
+    }
+    builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
             location::locate,

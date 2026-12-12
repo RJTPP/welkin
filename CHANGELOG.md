@@ -13,3 +13,9 @@
   lights at twilight. Clouds, glints and stars pause with Reduce Motion or
   after five minutes of inactivity on Mac.
 - Added separate controls for motion and time of day in the browser preview.
+- Added rounded Mac window corners, three size presets, corner snapping
+  and placement recovery when the work area changes.
+- Added optional hover fading and click-through. Use **Restore interaction**
+  in the menu bar to make the scene interactive again.
+- Added a way to clear saved coordinates. Settings and window controls
+  follow the system appearance.

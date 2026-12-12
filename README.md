@@ -10,17 +10,35 @@ The idea is simple. Even when you're hours into a task in a room with no
 view, a glance at the corner of your screen should tell you how the light
 outside has changed.
 
-## First working window
+## Using the window
 
-Welkin targets Apple Silicon Macs with macOS 13.3 or later. You'll see a river city from
-a desk at the window. Drag the scene to move it or resize from an edge.
-Hover to see the time and controls. Closing the scene hides it. Use the
-sunrise icon in the menu bar to show it again, open Settings or quit.
+Welkin targets Apple Silicon Macs with macOS 13.3 or later. Hover over the
+scene or focus its controls to see the clock and Settings. Closing the
+scene hides it. Use the sunrise icon in the menu bar to show it again,
+open Settings or quit. If the menu cannot load, click-through stays off.
+Use the Dock icon to bring back the window.
+
+Drag the scene to move it. Release near a corner to snap into place.
+Drag away to detach. Resize from an edge or choose **100%**, **70%** or
+**50%** from the menu bar. Welkin remembers the position and size.
+
+The window stays on top by default. Two optional settings help when it
+covers your work.
+
+- **Fade on hover** dims the scene under the pointer. Move to a control
+  or start dragging to restore full opacity.
+- **Click-through** sends clicks to the app behind Welkin and pauses
+  hover controls and fading. Choose **Restore interaction** in the menu
+  bar to bring the scene back, even after hiding it or restarting Welkin.
+  Settings stays interactive.
+
+## Local daylight
 
 Without setup, Welkin follows 06:00–18:00 daylight in your local time zone.
 In Settings, choose **Use my location** for a one-time fix or enter coordinates
 manually for local sun and moon positions. Coordinates are rounded to two
-decimals and stored on this Mac when you save. Refresh them after travel.
+decimals and stored on this Mac when you save. Refresh them after travel. Choose
+**Clear coordinates** and save to remove them.
 The sky calculation works offline. The optional device fix depends on macOS
 Location Services.
 

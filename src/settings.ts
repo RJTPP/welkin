@@ -10,6 +10,7 @@ export type Settings = {
   sunset: string
   clock: 'hidden' | 'hover' | 'always'
   alwaysOnTop: boolean
+  fadeOnHover: boolean
 }
 
 export const defaultSettings: Settings = {
@@ -20,6 +21,7 @@ export const defaultSettings: Settings = {
   sunset: '',
   clock: 'hover',
   alwaysOnTop: true,
+  fadeOnHover: false,
 }
 
 function validZone(zone: unknown): zone is string {
@@ -59,7 +61,7 @@ export function validateSettings(input: Settings): string {
 export function sanitizeSettings(value: unknown): Settings {
   const settings = { ...defaultSettings }
   if (!value || typeof value !== 'object') return settings
-  const { latitude, longitude, timeZone, sunrise, sunset, clock, alwaysOnTop } = value as Partial<Settings>
+  const { latitude, longitude, timeZone, sunrise, sunset, clock, alwaysOnTop, fadeOnHover } = value as Partial<Settings>
   if (validCoordinate(latitude, 90) && validCoordinate(longitude, 180)) {
     settings.latitude = Number(latitude.toFixed(2))
     settings.longitude = Number(longitude.toFixed(2))
@@ -71,6 +73,7 @@ export function sanitizeSettings(value: unknown): Settings {
   }
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
+  if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
   return settings
 }
 

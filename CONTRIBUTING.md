@@ -42,6 +42,18 @@ light should move while the room, bridge and rooftops hold still. Choose
 **Play**, scrub the local time through twilight, then **Freeze**. Check
 that the same time and motion position reproduce the same scene.
 
+## Check window behavior on Mac
+
+Test the three menu sizes, a free resize, snap and detach, then relaunch.
+Inspect all four corners over light and dark backgrounds. Check keyboard
+focus and all three clock modes. Enable hover fading and move from the
+artwork to Settings. With click-through enabled, check the window behind
+the scene receives clicks. Hide Welkin and choose **Restore interaction**
+from its menu bar. Confirm the scene reappears and can be dragged again.
+
+Use a separate test profile for location and launch-at-login checks.
+Keep real coordinates, account details and desktop contents out of captures.
+
 ## Pull requests
 
 Start from `dev` and target `dev` for contributions. Use focused Conventional

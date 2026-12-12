@@ -99,6 +99,13 @@
   button:enabled:hover { background: #8e4623 }
   :disabled { cursor: default; opacity: .65 }
   :focus-visible { outline: 2px solid #6c341b; outline-offset: 3px }
+  @media (prefers-color-scheme: dark) {
+    .controls { color-scheme: dark }
+    button, input[type=date] { background: #2d313d; color: #faf2e4; border-color: #676976 }
+    input[type=range] { accent-color: #f5bc86 }
+    button:enabled:hover { background: #484955 }
+    :focus-visible { outline-color: #f5bc86 }
+  }
   @container (max-width: 560px) {
     .board { display: grid; gap: 14px }
     .date { display: flex; justify-content: space-between; align-items: center }

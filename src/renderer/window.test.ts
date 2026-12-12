@@ -1,0 +1,76 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { attachWindow } from './window'
+
+const { draw, dispose } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn() }))
+vi.mock('./compositor', () => ({
+  Compositor: class {
+    draw = draw
+    dispose = dispose
+  },
+}))
+vi.mock('../scene/fixture', () => ({
+  fixtureLayers: () => [],
+  fixtureFrame: (date: Date) => date,
+}))
+
+function setup(reduced = false) {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-04-21T12:00:00Z'))
+  const motion = Object.assign(new EventTarget(), { matches: reduced })
+  const doc = Object.assign(new EventTarget(), { hidden: false })
+  const canvas = Object.assign(new EventTarget(), {
+    clientWidth: 480, clientHeight: 320,
+  }) as HTMLCanvasElement
+  vi.stubGlobal('matchMedia', () => motion)
+  vi.stubGlobal('document', doc)
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, devicePixelRatio: 2 }))
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const failure = vi.fn()
+  const scene = attachWindow(canvas, failure)
+  return { scene, doc, canvas, failure }
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+test('ambient drawing stops when hidden, catches up on restore and stops on teardown', () => {
+  const { scene, doc, canvas } = setup()
+  expect([canvas.width, canvas.height]).toEqual([960, 640])
+  vi.advanceTimersByTime(1000)
+  expect(draw).toHaveBeenCalledTimes(15)
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  vi.advanceTimersByTime(3600000)
+  expect(draw).toHaveBeenCalledTimes(15)
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  expect(draw).toHaveBeenLastCalledWith(new Date('2026-04-21T13:00:01Z'))
+  scene.dispose()
+  expect(vi.getTimerCount()).toBe(0)
+  expect(dispose).toHaveBeenCalledOnce()
+})
+
+test('reduced motion updates once a minute and a fixed preview draws only on changes', () => {
+  const { scene } = setup(true)
+  vi.advanceTimersByTime(60000)
+  expect(draw).toHaveBeenCalledTimes(2)
+  scene.preview(new Date(0))
+  expect(draw).toHaveBeenLastCalledWith(new Date(0))
+  expect(vi.getTimerCount()).toBe(0)
+  scene.dispose()
+})
+
+test('context loss pauses drawing until resources can be recreated', () => {
+  const { scene, canvas, failure } = setup()
+  const loss = new Event('webglcontextlost', { cancelable: true })
+  canvas.dispatchEvent(loss)
+  expect(loss.defaultPrevented).toBe(true)
+  expect(vi.getTimerCount()).toBe(0)
+  canvas.dispatchEvent(new Event('webglcontextrestored'))
+  expect(draw).toHaveBeenCalledTimes(2)
+  expect(failure).toHaveBeenLastCalledWith('')
+  scene.dispose()
+})

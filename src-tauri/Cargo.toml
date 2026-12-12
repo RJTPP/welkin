@@ -1,0 +1,16 @@
+[package]
+name = "welkin"
+version = "0.1.0"
+description = "An illustrated desktop window that follows the local day"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[features]
+benchmark = []

@@ -1,15 +1,25 @@
-"""Build a local-only Welkin app and disk image from a committed snapshot."""
+"""Build an ad hoc Welkin beta and disk image from a committed snapshot."""
 
 import hashlib
 import json
 import os
 import platform
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
 import tomllib
 from pathlib import Path
+
+import notices
+
+
+def mac_versions(version):
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)-beta\.([1-9]\d*)", version)
+    if not match:
+        raise ValueError("Expected a beta version such as 0.1.0-beta.1")
+    return match.groups()
 
 
 def output(*args):
@@ -33,7 +43,7 @@ def check_version(source):
     return version
 
 
-def build(source):
+def build(source, version):
     # Do not inherit optional signing, notarization or benchmark settings.
     keys = ("HOME", "PATH", "LANG", "TMPDIR", "CARGO_HOME", "RUSTUP_HOME")
     env = {key: os.environ[key] for key in keys if key in os.environ}
@@ -47,8 +57,13 @@ def build(source):
         f"--remap-path-prefix={path}={replacement}" for path, replacement in remaps.items()
     )
     env["APPLE_SIGNING_IDENTITY"] = "-"
-    config = {"build": {"devUrl": None}, "app": {"security": {"devCsp": None}}}
+    short, number = mac_versions(version)
+    config = {"version": short, "build": {"devUrl": None},
+              "app": {"security": {"devCsp": None}},
+              "bundle": {"macOS": {"bundleVersion": number},
+                         "resources": {"credits/": "credits/"}}}
     run("pnpm", "install", "--frozen-lockfile", cwd=source, env=env)
+    notices.generate(source, env)
     run("pnpm", "tauri", "build", "--bundles", "app", "--config", json.dumps(config),
         "--", "--locked", cwd=source, env=env)
 
@@ -76,11 +91,18 @@ def verify(source, app, version):
     (css,) = dist.glob("assets/index-*.css")
     check_files(dist, {"index.html", "daylight.png", "master-02.png",
                        f"assets/{js.name}", f"assets/{css.name}"})
+    credits = {"LICENSE.txt", "ThirdParty.txt", "Rust-library.html"}
     check_files(app, {"Contents/Info.plist", "Contents/MacOS/welkin",
+                      *(f"Contents/Resources/credits/{name}" for name in credits),
                       "Contents/Resources/icon.icns", "Contents/_CodeSignature/CodeResources"})
+    for name in credits:
+        text = (app / "Contents/Resources/credits" / name).read_bytes()
+        if not text or text != (source / "src-tauri/credits" / name).read_bytes():
+            raise ValueError(f"Unexpected credits content in {name}")
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    expected = {"CFBundleIdentifier": "app.welkin.desktop", "CFBundleVersion": version,
-                "CFBundleShortVersionString": version, "LSMinimumSystemVersion": "13.3"}
+    short, number = mac_versions(version)
+    expected = {"CFBundleIdentifier": "app.welkin.desktop", "CFBundleVersion": number,
+                "CFBundleShortVersionString": short, "LSMinimumSystemVersion": "13.3"}
     if any(info.get(key) != value for key, value in expected.items()):
         raise ValueError("Check bundle identifier, versions and macOS target")
     if output("lipo", "-archs", app / "Contents/MacOS/welkin") != "arm64":
@@ -109,7 +131,7 @@ def main():
         run("git", "archive", "--format=tar", "-o", archive, revision)
         run("tar", "-xf", archive, "-C", source)
         version = check_version(source)
-        build(source)
+        build(source, version)
         stage = root / "image"
         stage.mkdir()
         app = stage / "Welkin.app"
@@ -124,12 +146,9 @@ def main():
         destination.mkdir(parents=True)
         run("ditto", "--noextattr", "--norsrc", app, destination / app.name)
         shutil.copyfile(dmg, destination / dmg.name)
-        with (destination / "SHA256SUMS").open("w") as sums:
-            for path in (destination / dmg.name, *sorted((destination / app.name).rglob("*"))):
-                if path.is_file():
-                    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-                    print(digest, path.relative_to(destination), sep="  ", file=sums)
-    print(f"Local test package for {revision} in {destination}")
+        digest = hashlib.sha256((destination / dmg.name).read_bytes()).hexdigest()
+        (destination / "SHA256SUMS").write_text(f"{digest}  {dmg.name}\n")
+    print(f"Ad hoc beta package for {revision} in {destination}")
 
 
 if __name__ == "__main__":

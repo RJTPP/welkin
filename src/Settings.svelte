@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
+  import { listen, type UnlistenFn } from '@tauri-apps/api/event'
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
   import { defaultSettings, readSettings, saveSettings, validateSettings } from './settings'
 
@@ -9,15 +10,38 @@
   const systemZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const zones = Intl.supportedValuesOf?.('timeZone') ?? []
   let draft = $state({ ...defaultSettings })
+  const hasCoordinates = $derived(draft.latitude != null || draft.longitude != null)
   let override = $state(false)
   let autostart = $state(false)
   let initialAutostart = $state<boolean>()
+  let clickThrough = $state(false)
+  let initialClickThrough = $state(false)
+  let canChangeInteraction = $state(false)
+  let unlisten: UnlistenFn | undefined
+  let interactionRevision = 0
   let loading = $state(true)
   let locating = $state(false)
   let saving = $state(false)
   let message = $state('')
 
+  // The menu can restore interaction while Settings is open. Keep this
+  // switch separate from the draft so saving other options respects recovery.
+  async function refreshInteraction() {
+    const revision = ++interactionRevision
+    canChangeInteraction = false
+    try {
+      const state = await invoke<{ available: boolean; enabled: boolean }>('interaction_state')
+      if (revision !== interactionRevision) return
+      initialClickThrough = state.enabled
+      clickThrough = state.enabled
+      canChangeInteraction = state.available && !!unlisten
+    } catch {
+      // Other preferences remain usable even if the menu is unavailable.
+    }
+  }
+
   onMount(() => {
+    let disposed = false
     async function init() {
       try {
         draft = await readSettings()
@@ -25,14 +49,32 @@
       } catch {
         message = 'Could not load settings. Saving will replace them.'
       }
-      if (native && import.meta.env.PROD) {
-        initialAutostart = await isEnabled().catch(() => undefined)
-        autostart = initialAutostart ?? false
+      if (native) {
+        const stop = await listen('welkin:interaction', () => void refreshInteraction())
+          .catch(() => undefined)
+        if (disposed) return stop?.()
+        unlisten = stop
+        await refreshInteraction()
+        if (import.meta.env.PROD) {
+          initialAutostart = await isEnabled().catch(() => undefined)
+          autostart = initialAutostart ?? false
+        }
       }
       loading = false
     }
     void init()
+    return () => {
+      disposed = true
+      interactionRevision++
+      unlisten?.()
+    }
   })
+
+  function clearCoordinates() {
+    draft.latitude = null
+    draft.longitude = null
+    message = ''
+  }
 
   async function locate() {
     message = ''
@@ -64,7 +106,7 @@
     saving = true
     try {
       if (await saveSettings(value) === 'refresh-needed') {
-        message = 'Preferences saved. Restart Welkin to refresh the scene. Login settings were unchanged.'
+        message = 'Preferences saved. Restart Welkin to refresh the scene. Click-through and login were unchanged.'
         saving = false
         return
       }
@@ -72,6 +114,18 @@
       message = 'Could not save your preferences. Please try again.'
       saving = false
       return
+    }
+    if (canChangeInteraction && clickThrough !== initialClickThrough) {
+      const enabled = clickThrough
+      try {
+        await invoke('set_click_through', { enabled })
+        initialClickThrough = enabled
+      } catch {
+        await refreshInteraction()
+        message = 'Preferences saved. Could not update click-through. Login was unchanged.'
+        saving = false
+        return
+      }
     }
     if (native && initialAutostart !== undefined && initialAutostart !== autostart) {
       try {
@@ -100,11 +154,7 @@
         </button>
       {/if}
     </div>
-    <p>Coordinates stay on this device, rounded to two decimals.
-      {#if draft.latitude == null && draft.longitude == null && !override}
-        Without a location, daylight runs from 06:00 to 18:00.
-      {/if}
-    </p>
+    <p>Coordinates stay on this device, rounded to two decimals.</p>
     <div class="pair">
       <label>Latitude
         <input type="number" step="any" min="-90" max="90" placeholder="−90 to 90"
@@ -114,6 +164,16 @@
         <input type="number" step="any" min="-180" max="180" placeholder="−180 to 180"
           bind:value={draft.longitude} disabled={locating} />
       </label>
+    </div>
+    <div class="hint">
+      {#if hasCoordinates}
+        <p>Update after travel.</p>
+        <button type="button" class="clear" disabled={locating} onclick={clearCoordinates}>Clear coordinates</button>
+      {:else if override}
+        <p>Daylight follows your hours below.</p>
+      {:else}
+        <p>Without a location, daylight runs from 06:00 to 18:00.</p>
+      {/if}
     </div>
     <label class="zone">Time zone
       <input type="text" placeholder={'System · ' + systemZone} list="zones" spellcheck="false"
@@ -134,17 +194,39 @@
       </div>
     {/if}
 
-    <h2 class="divider">Window</h2>
-    <label class="row">
-      Clock
-      <select bind:value={draft.clock}>
-        <option value="hover">Show on hover</option>
-        <option value="always">Always visible</option>
-        <option value="hidden">Hidden</option>
-      </select>
-    </label>
+    <div class="heading window">
+      <h2>Window</h2>
+      <label class="clock">
+        Clock
+        <select bind:value={draft.clock}>
+          <option value="hover">Show on hover</option>
+          <option value="always">Always visible</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </label>
+    </div>
     {#if native}
       <label class="option"><input type="checkbox" bind:checked={draft.alwaysOnTop} /> Keep on top</label>
+    {/if}
+    <label class="option">
+      <input type="checkbox" disabled={clickThrough} bind:checked={draft.fadeOnHover} />
+      Fade on hover
+    </label>
+    {#if native}
+      <label class="option">
+        <input type="checkbox" aria-describedby="interaction-hint"
+          disabled={!canChangeInteraction} bind:checked={clickThrough} />
+        Click-through
+      </label>
+      <p id="interaction-hint">
+        {#if !canChangeInteraction && !loading}
+          Click-through is unavailable. Check the Welkin menu or reopen Settings.
+        {:else if clickThrough}
+          Hover actions and fading pause. Choose <strong>Restore interaction</strong> in the Welkin menu bar to use the window again.
+        {:else}
+          Send clicks to the app behind Welkin. Use <strong>Restore interaction</strong> in the menu bar to undo.
+        {/if}
+      </p>
       <label class="option">
         <input type="checkbox" disabled={initialAutostart === undefined} bind:checked={autostart} />
         Open at login{initialAutostart === undefined && !loading ? ' (unavailable)' : ''}
@@ -161,49 +243,85 @@
 
 <style>
   form {
-    display: flex;
-    flex-direction: column;
-    min-height: 100%;
-    background: #fcf6ea;
-    color: #34291e;
-    font: 13px/1.35 system-ui, sans-serif;
+    --surface: #fcf6ea;
+    --text: #34291e;
+    --secondary: #6c5948;
+    --line: #ddccaf;
+    --control: #fffdf7;
+    --border: #c9b79e;
+    --accent: #843c20;
+    --action: #fffaf2;
+    --footer: #f6ecd9;
+    --alert: #8b3219;
     color-scheme: light;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100dvh;
+    background: var(--surface);
+    color: var(--text);
+    font: 13px/1.4 system-ui, sans-serif;
   }
-  fieldset { margin: 0; padding: 21px 24px; border: 0; min-width: 0; flex: 1 }
+  @media (prefers-color-scheme: dark) {
+    form {
+      --surface: #20232c;
+      --text: #faf2e4;
+      --secondary: #c0bfca;
+      --line: #484955;
+      --control: #2d313d;
+      --border: #676976;
+      --accent: #f5bc86;
+      --action: #382011;
+      --footer: #1b1e26;
+      --alert: #ffb29a;
+      color-scheme: dark;
+    }
+  }
+  :global(dialog) form { height: auto; max-height: 92dvh }
+  fieldset { margin: 0; padding: 18px 23px; border: 0; min-width: 0; min-height: 0; overflow: auto }
   h2 { font: 23px/1.2 Georgia, serif; letter-spacing: -.025em; margin: 0 }
-  .heading, .row, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px }
-  p { color: #6c5948; margin: 6px 0 15px; font-size: 12px }
+  .heading, .hint, .clock, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  p { color: var(--secondary); margin: 6px 0 12px; font-size: 12px }
+  .hint { margin-top: 3px; min-height: 24px }
+  .hint p { margin: 0 }
   .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
-  label { display: grid; gap: 5px; font-weight: 500; min-width: 0 }
-  .zone, .hours { margin-top: 12px }
+  label { display: grid; gap: 4px; font-weight: 500; min-width: 0 }
+  .zone, .hours { margin-top: 9px }
   input, button, select {
     box-sizing: border-box;
+    scroll-margin-block: 8px;
     font: inherit;
     color: inherit;
-    border: 1px solid #c9b79e;
-    background: #fffdf7;
+    border: 1px solid var(--border);
+    background: var(--control);
     border-radius: 7px;
   }
-  input:not([type=checkbox]), select { min-width: 0; padding: 5px 9px; height: 33px }
-  input::placeholder { color: #837767 }
-  .option { display: flex; align-items: center; gap: 8px; margin-top: 13px; cursor: pointer }
-  input[type=checkbox] { margin: 0; width: 16px; height: 16px; accent-color: #8e431c }
-  .divider { padding: 14px 0 10px; border-top: 1px solid #ddccaf; margin-top: 17px }
+  input:not([type=checkbox]), select { min-width: 0; padding: 5px 9px; height: 32px }
+  input::placeholder { color: var(--secondary) }
+  .option { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 21px; cursor: pointer }
+  .option:has(:disabled) { cursor: default; color: var(--secondary) }
+  input[type=checkbox] { margin: 0; width: 16px; height: 16px; accent-color: var(--accent) }
+  .window { padding-top: 15px; border-top: 1px solid var(--line); margin-top: 16px }
+  #interaction-hint { margin: 2px 0 0 24px }
   footer {
-    position: sticky;
-    bottom: 0;
     justify-content: flex-end;
     flex-wrap: wrap;
-    padding: 13px 24px;
-    border-top: 1px solid #ddccaf;
-    background: #f6ecd9;
+    padding: 12px 23px;
+    border-top: 1px solid var(--line);
+    background: var(--footer);
   }
-  footer p { color: #8b3219; margin: 0; width: 100% }
+  footer p { color: var(--alert); margin: 0; width: 100% }
   button { cursor: pointer; min-width: 75px; padding: 6px 14px; font-weight: 500 }
-  button[type=submit] { background: #843c20; color: white; border-color: #843c20 }
-  .locate { display: flex; align-items: center; gap: 5px; padding: 5px 9px; color: #823916; font-size: 12px }
+  button[type=submit] { background: var(--accent); color: var(--action); border-color: var(--accent) }
+  .clear, .locate { color: var(--accent); font-size: 12px }
+  .locate { display: flex; align-items: center; gap: 5px; padding: 5px 9px }
+  .clear { border: none; background: transparent; padding: 3px 0; text-decoration: underline; text-underline-offset: 2px }
   svg { width: 14px; fill: none; stroke: currentColor; stroke-width: 1.5 }
-  button:hover { filter: brightness(.95) }
+  button:enabled:hover { filter: brightness(.93) }
   :disabled { cursor: default; opacity: .7 }
-  :focus-visible { outline: 2px solid #8e431c; outline-offset: 2px }
+  :focus-visible, input[type=time]:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+  @media (max-width: 380px) {
+    fieldset, footer { padding-inline: 15px }
+    .pair { gap: 8px }
+    select { padding-inline: 5px }
+  }
 </style>

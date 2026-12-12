@@ -121,3 +121,15 @@ explicit Control + Command combinations for Show or hide and Restore
 interaction. Both start empty. The native event handler ignores repeated
 presses until release. Settings stores applied bindings in shortcuts.json.
 A conflict on launch leaves the menu usable and is shown in Shortcuts.
+
+### Version and updates
+
+About reads the Cargo version from Tauri's runtime package information.
+The packaging script separately maps the Mac plist to a numeric release
+and build. The ordinary build omits the updater. A separate, local-only
+[rehearsal](decisions/008-updates.md) exercises signed updates on demand.
+
+The preferences format remains compatible with Beta 1. Readers supply
+defaults for missing fields. Version or schemaVersion markers at the top
+level or inside preferences indicate an unsupported format. Leave those
+preferences alone, including when toggling the clock from the menu.

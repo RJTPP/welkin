@@ -137,3 +137,39 @@ Record limitations. Follow Apple’s [Mac distribution guidance](https://develop
 for Developer ID signing and notarization in a separate distribution
 build. Repeat installation, upgrade, rollback and removal on a clean Mac.
 Regenerate checksums after the last change.
+
+## Local update rehearsal
+
+Use an isolated Mac profile and a disposable build directory. Keep the
+ordinary package command and every real install outside the experiment.
+
+1. Prepare two clean source copies with synthetic versions such as
+   `0.9.0-beta.2` and `0.9.0-beta.10`. Align manifest and lock versions.
+   Generate a temporary key pair with `pnpm tauri signer generate` outside
+   the source tree. Use only its public key in the test build.
+2. Build each with `pnpm tauri build --features update-rehearsal --bundles app`.
+   Set the compile-time variable `WELKIN_REHEARSAL_DIR` to the same fresh
+   absolute directory under `/private/tmp`. Supply a temporary Tauri config
+   with `--config`. Use a unique identifier starting with
+   `app.welkin.rehearsal.`, numeric version and Mac build as in the packaging
+   script. Set `plugins.updater.pubkey`, `requireSignedVersion` and
+   `dangerousInsecureTransportProtocol` under the updater configuration.
+   Both booleans must be true for this loopback exercise.
+3. Copy the older Welkin.app into the test directory. Archive the newer
+   Welkin.app as the single top-level entry of Welkin.app.tar.gz. Sign
+   the archive with the disposable key and the full version using
+   `pnpm tauri signer sign --app-version 0.9.0-beta.10`.
+4. Serve only latest.json and Welkin.app.tar.gz at
+   `http://127.0.0.1:17432/`. Use Tauri static metadata with version,
+   notes and a darwin-aarch64 entry under platforms containing the exact
+   archive URL and signature. Start the older copy and check Settings →
+   About. Expect no requests until Check for Updates.
+5. Test older and equal versions, missing targets, redirects, interrupted
+   downloads, a signed incomplete bundle, a wrong signature, changed archive and mismatched signed
+   version. Check the executable digest after every rejected update.
+   Repeat with a valid feed. Check progress and cancellation, dirty
+   drafts and write failures. Confirm installation, verify the signature
+   and preferences after restart, then check again for the current result.
+   Shut down the feed and dispose of the test keys.
+
+See the [update decision](decisions/008-updates.md) before planning public delivery.

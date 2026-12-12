@@ -67,3 +67,22 @@ describe('browser preferences', () => {
     expect(await readSettings()).toEqual(manual)
   })
 })
+
+it('round trips legacy data and leaves newer preferences untouched', async () => {
+  let stored = JSON.stringify({ latitude:0,longitude:0,timeZone:'UTC',clock:'always',sunrise:'22:00',sunset:'05:00' })
+  vi.stubGlobal('localStorage',{ getItem:()=>stored, setItem:(_key:string,v:string)=>{stored=v} })
+  try {
+    const migrated = await readSettings()
+    await saveSettings(migrated)
+    expect(await readSettings()).toEqual(migrated)
+    stored = 'invalid'
+    await saveSettings(migrated)
+    expect(await readSettings()).toEqual(migrated)
+    for (const future of [{schemaVersion:2}, {version:9}]) {
+      stored = JSON.stringify(future)
+      await expect(readSettings()).rejects.toThrow('newer')
+      await expect(saveSettings(migrated)).rejects.toThrow('newer')
+      expect(JSON.parse(stored)).toEqual(future)
+    }
+  } finally { vi.unstubAllGlobals() }
+})

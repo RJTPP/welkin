@@ -49,6 +49,9 @@ fn toggle_preference(app: &tauri::AppHandle, action: &str) -> Result<(), ()> {
             .emit_to("settings", "welkin:command", action)
             .map_err(|_| ());
     }
+    if !crate::preferences::preferences_supported(app.clone()) {
+        return Err(());
+    }
     let store = app
         .store_builder("settings.json")
         .disable_auto_save()
@@ -56,9 +59,10 @@ fn toggle_preference(app: &tauri::AppHandle, action: &str) -> Result<(), ()> {
         .map_err(|_| ())?;
     let previous = store.get("preferences");
     if store.has("schemaVersion")
-        || previous
-            .as_ref()
-            .is_some_and(|v| !v.is_object() || v.get("version").is_some())
+        || store.has("version")
+        || previous.as_ref().is_some_and(|v| {
+            !v.is_object() || v.get("version").is_some() || v.get("schemaVersion").is_some()
+        })
     {
         return Err(());
     }

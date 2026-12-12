@@ -1,5 +1,6 @@
 <script lang="ts">
   import { commands, dispatchKey, globalActions, recordKey } from './shortcuts'
+  import About from './About.svelte'
   import { locationRequest } from './location'
   import { onMount, untrack, tick } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -7,7 +8,7 @@
   import { daylightSummary } from './scene/time'
   import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event'
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
-  import { defaultSettings, readSettings, appearance, completeSetup, sanitizeSettings, type Appearance, saveSettings, validateSettings } from './settings'
+  import { NewerSettings, defaultSettings, readSettings, appearance, completeSetup, sanitizeSettings, type Appearance, saveSettings, validateSettings } from './settings'
 
   let { close, preview }: { preview?: (value?: Appearance) => void; close: (saved: boolean) => void | Promise<void> } = $props()
   const native = isTauri()
@@ -26,10 +27,13 @@
   let interactionRevision = 0
   let loading = $state(true)
   let locating = $state(false)
+  let readOnly = $state(false)
+  let updateDialog = $state<HTMLDialogElement>()
+  let installing = $state(false)
   let saving = $state(false)
   let message = $state('')
 
-  const sections = ['General', 'Location & Time', 'Appearance', 'Window', ...(native ? ['Shortcuts'] : [])]
+  const sections = ['General', 'Location & Time', 'Appearance', 'Window', ...(native ? ['Shortcuts','About'] : [])]
   let bindings = $state(['',''])
   let originalKeys = $state.raw(['',''])
   let conflict = $state<boolean[]>([])
@@ -40,7 +44,7 @@
   const editedKeys = $derived(bindings.some((key,i) => key !== originalKeys[i]))
 
   function changeCommand(action: string) {
-    if (saving || closing || loading || welcome || confirmClose?.open) return
+    if (saving || installing || updateDialog?.open || readOnly || closing || loading || welcome || confirmClose?.open) return
     if (action === 'clock') {
       section = 'Appearance'
       draft.clock = draft.clock === 'hover' ? 'always' : draft.clock === 'always' ? 'hidden' : 'hover'
@@ -125,7 +129,7 @@
     }).catch(() => undefined) : undefined
     const command = native ? listen<string>('welkin:command', e => changeCommand(e.payload)).catch(() => undefined) : undefined
     const quit = native ? listen('welkin:quit', () => {
-      if (saving || closing || confirmClose?.open) return
+      if (saving || installing || closing || updateDialog?.open || confirmClose?.open) return
       recording = -1
       quitting = true
       requestClose()
@@ -143,8 +147,9 @@
         baseline = await readSettings()
         draft = { ...baseline }
         override = Boolean(draft.sunrise)
-      } catch {
-        message = 'Could not load settings. Saving will replace them.'
+      } catch (error) {
+        readOnly = error instanceof NewerSettings
+        message = readOnly && error instanceof Error ? error.message : 'Could not load settings. Saving will replace them.'
       }
       if (native) {
         const stop = await listen('welkin:interaction-restored', () => void refreshInteraction())
@@ -207,13 +212,13 @@
 
 
   function requestClose() {
-    if (saving || closing || confirmClose?.open) return
+    if (saving || installing || closing || updateDialog?.open || confirmClose?.open) return
     if (dirty) confirmClose?.showModal()
     else dismiss()
   }
 
   function dismiss() {
-    if (saving) return
+    if (saving || installing) return
     lookup.cancel()
     void finish(false)
   }
@@ -233,7 +238,7 @@
   }
 
   function keydown(event: KeyboardEvent) {
-    if (event.isComposing || confirmClose?.open) return
+    if (event.isComposing || installing || updateDialog?.open || confirmClose?.open) return
     if (recording >= 0) {
       if (event.key === 'Tab') { recording = -1; return }
       event.preventDefault()
@@ -254,7 +259,7 @@
   }
 
   async function apply(exit: boolean) {
-    if (resizing || loading || saving || locating || welcome || closing) return
+    if (readOnly || installing || resizing || loading || saving || locating || welcome || closing) return
     if (!dirty) {
       if (exit) await finish(false)
       return
@@ -379,12 +384,12 @@
   {#if !welcome}
     <nav aria-label="Settings sections">
       {#each sections as item}
-        <button type="button" aria-pressed={section === item}
+        <button type="button" disabled={installing || saving} aria-pressed={section === item}
           onclick={() => { section = item }}>{item}</button>
       {/each}
     </nav>
   {/if}
-  <fieldset bind:this={content} disabled={loading || saving}>
+  <fieldset bind:this={content} disabled={loading || saving || installing || (readOnly && section !== 'About')}>
     {#if welcome}
       <div class="scape"></div>
       <h2>Welcome to Welkin</h2>
@@ -394,6 +399,13 @@
         <button type="button" onclick={() => chooseSetup('manual')}>Enter manually</button>
         <button type="button" onclick={() => chooseSetup('skip')}>Keep default hours</button>
       </div>
+    {:else if section === 'About'}
+      <About {dirty} bind:confirm={updateDialog} blocked={readOnly || resizing || locating || saving || installing}
+        lock={value => installing = value} apply={async () => {
+          await apply(false)
+          await tick()
+          return !dirty && !message && section === 'About' && !closing
+        }}/>
     {:else if section === 'General'}
       <div class="scape"></div>
       <h2>Your sky today</h2>
@@ -562,9 +574,9 @@
     {#if message}<p role="alert">{message}</p>
     {:else if savedHint && !dirty}<p role="status">Settings applied</p>{/if}
     {#if !welcome}
-      <button type="button" disabled={saving} onclick={dismiss}>Cancel</button>
-      <button type="submit" disabled={!dirty || resizing || saving || locating || loading}>Apply</button>
-      <button bind:this={saveButton} type="button" class="primary" disabled={resizing || saving || locating || loading} onclick={() => apply(true)}>
+      <button type="button" disabled={saving || installing} onclick={dismiss}>Cancel</button>
+      <button type="submit" disabled={installing || readOnly || !dirty || resizing || saving || locating || loading}>Apply</button>
+      <button bind:this={saveButton} type="button" class="primary" disabled={installing || readOnly || resizing || saving || locating || loading} onclick={() => apply(true)}>
         {saving ? 'Saving…' : 'Save & Close'}
       </button>
     {/if}

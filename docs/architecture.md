@@ -1,11 +1,11 @@
 # Architecture
 
-The current Tauri shell hosts a Svelte canvas. A synthetic scene supplies
-test textures and time inputs to the WebGL 2 compositor. Visibility and
+The current Tauri shell hosts a Svelte canvas. Two bundled paintings and a
+material map feed a single full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
-recreates GPU resources. A static CSS sky is available without WebGL.
+recreates GPU resources. The sunset painting is the fallback without WebGL.
 
-## Planned components
+## Components
 
 - **Tauri 2 and Rust** manage the window, preferences and optional device
   location. Users can enter coordinates and a time zone offline and override
@@ -18,9 +18,13 @@ recreates GPU resources. A static CSS sky is available without WebGL.
 - **Svelte 5** provides the clock and settings. Vite and pnpm support
   frontend development and a browser preview.
 
-Keep time controllable for tests so a full day can be inspected in minutes.
-Plan for the window to resume at the correct local time after sleep.
-Measure resource use while visible and hidden on the target device.
+The renderer samples wall time rather than accumulating elapsed frames.
+It stops scheduling draws when the document is hidden, and rechecks
+the time on return. Ambient motion runs at up to 15 FPS or about 4 FPS
+on battery. Reduce Motion freezes decorative movement and keeps live
+lighting updates at minute boundaries. The default schedule and manual
+overrides use local wall time. With coordinates, solar altitude remains
+defined through polar seasons even when there is no sunrise or sunset.
 
 See [the desktop and rendering decision](decisions/001-desktop-rendering.md)
 for the trade-offs and validation needed.
@@ -35,7 +39,7 @@ src-tauri/target/release/welkin
 ```
 
 Keep the window visible. The benchmark requests nine seconds of animation
-and nine of stillness, minimizes at 18 seconds and restores at 33 seconds.
+and nine of stillness, hides at 18 seconds and restores at 33 seconds.
 Quit after the final report at about 42 seconds. Visibility events split
 the samples. Check for unexpected occlusion and note whether Reduce Motion
 was enabled. Keep the same display scale when comparing runs.

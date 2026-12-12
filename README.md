@@ -17,11 +17,12 @@
 
 <p align="center">
   <picture>
+    <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="docs/images/river-day.avif">
     <source media="(prefers-reduced-motion: no-preference)" srcset="docs/images/river-day.webp">
     <img src="docs/images/river-evening.png" width="600" alt="A river city at sunset, seen from a desk with an open notebook.">
   </picture>
   <br>
-  <sub><a href="docs/images/river-day.webp">Watch a day in 16 seconds</a> · <a href="docs/artwork.md">How it’s drawn</a></sub>
+  <sub><a href="docs/images/river-day.avif">Watch a day in 16 seconds</a> · <a href="docs/artwork.md">How it’s drawn</a></sub>
 </p>
 
 You sit down to work in the morning. Hours later, you notice a stripe of

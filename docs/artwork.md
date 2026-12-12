@@ -6,14 +6,16 @@ The [daylight sky](../public/daylight.png) used that scene as its sole
 visual reference. Both retain their embedded provenance data. Artwork
 licensing is pending. The code uses the [MIT license](../LICENSE).
 
-The [README animation](images/river-day.webp) shows a full day in 16
-seconds. The WebGL compositor drew 160 frames at 600 × 400 pixels using
-June 29, 2026 in UTC, no coordinates and default daylight hours. Time
-slows near sunrise and sunset. The clouds complete one motion cycle.
-The animation plays once, starting and ending near sunset. The README
-defaults to a [still view](images/river-evening.png) and requests the
-animation when the viewer reports no preference for reduced motion.
-The direct link works in viewers that only show the still.
+The [README animation](images/river-day.avif) shows a full day in 16
+seconds. The WebGL compositor drew 480 frames at the paintings’ original
+1536 × 1024 resolution for playback at 30 fps. The clock advances from
+sunset on June 29, 2026 to the following evening in UTC, with default
+daylight hours and no coordinates. Time slows near sunrise and sunset.
+The clouds complete one motion cycle.
+
+The animation plays once. The README offers a [600 × 400 WebP](images/river-day.webp)
+for browsers without AVIF support and a [still sunset](images/river-evening.png)
+for reduced motion.
 
 The four [README](../README.md) scenes are browser canvas captures at
 240 × 160 points and 2× scale on June 29, 2026 in UTC. They use no

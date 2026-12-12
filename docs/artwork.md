@@ -6,6 +6,16 @@ The [daylight sky](../public/daylight.png) used that scene as its sole
 visual reference. Both retain their embedded provenance data. Artwork
 licensing is pending and separate from the planned code license.
 
+## Same sun height, different light
+
+These browser captures use June 29, 2026 with the default 06:00–18:00
+daylight schedule and motion paused. Look at the cup shadow and the
+glint on the water. The pale disc on the left at 17:45 is the rising moon.
+
+| 06:15 · Morning | 17:45 · Evening |
+| --- | --- |
+| ![Cool sky with light coming from the left](images/river-morning.png) | ![Sunset over the river with the shadow cast to the left](images/river-evening.png) |
+
 ## How to change the light
 
 The compositor uploads two paintings and one generated material map. All

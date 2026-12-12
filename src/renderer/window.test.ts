@@ -206,6 +206,11 @@ test('power changes replace the pending timer and a failed probe can recover', a
   await vi.advanceTimersByTimeAsync(14999)
   expect(draw).toHaveBeenCalledTimes(59)
   await vi.advanceTimersByTimeAsync(1)
+  // The failed probe keeps battery cadence until a successful update.
+  draw.mockClear()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(draw).toHaveBeenCalledTimes(4)
+  await vi.advanceTimersByTimeAsync(14_000)
   draw.mockClear()
   await vi.advanceTimersByTimeAsync(1000)
   expect(draw).toHaveBeenCalledTimes(14)
@@ -247,6 +252,25 @@ test.each(['native', 'draw'])('wake refreshes stale power when %s runs first', a
   await vi.advanceTimersByTimeAsync(1000)
   expect(draw).toHaveBeenCalledTimes(4)
   expect(vi.getTimerCount()).toBe(2)
+  scene.dispose()
+})
+
+test('a failed clock probe keeps a covered scene still until a real reveal', async () => {
+  const invoke = vi.fn().mockResolvedValueOnce({ ...active, occluded: true })
+    .mockRejectedValue(new Error('unavailable'))
+  const { scene, doc } = await setup(false, invoke)
+  await vi.advanceTimersByTimeAsync(0)
+  draw.mockClear()
+  scene.ambientChanged(true)
+  await vi.advanceTimersByTimeAsync(15_000)
+  expect(draw).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(1)
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  await vi.advanceTimersByTimeAsync(67)
+  expect(draw).toHaveBeenCalledTimes(2)
   scene.dispose()
 })
 

@@ -41,7 +41,8 @@ every 15 seconds while active. macOS provides an aggregate inactivity
 duration. After five minutes the scene counts as idle. While idle or
 fully covered, it checks for a return every three seconds. Reported
 occlusion stops drawing. No input events are collected. A failed query
-defaults to active on external power until the next sample.
+keeps the previous flags. Before the first successful sample the default
+is active on external power. A WebKit reveal clears stale occlusion.
 
 The Mac window also sends [lifecycle hints](decisions/005-lifecycle.md).
 An occlusion change requests a fresh snapshot. Waking or adjusting the

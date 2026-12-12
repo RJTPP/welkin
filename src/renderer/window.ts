@@ -56,7 +56,9 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     const id = ++request
     const sent = sampleTime()
     lastProbe = sent
-    const next = await invoke<AmbientState>('ambient_state').catch(() => active)
+    // A dropped reply is not evidence of a reveal or a power change.
+    // Keep the last policy until a new sample or WebKit reveal arrives.
+    const next = await invoke<AmbientState>('ambient_state').catch(() => state)
     if (id !== request || document.hidden) return
     // A pre-sleep response can run before the overdue drawing timer.
     if (interrupted(sent, sampleTime())) {
@@ -147,8 +149,13 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     onFailure('Waiting for graphics to recover…')
   }
 
-  function visibility() {
+  function visibility(event: Event) {
     suspend()
+    if (event.type === 'visibilitychange' && !document.hidden && state.occluded) {
+      // WebKit saw a real hide/show. A failed native query must not
+      // leave the newly visible window waiting on an old cover.
+      state = { ...state, occluded: false }
+    }
     void poll()
     measure?.report(document.hidden ? 'hidden' : 'visible')
     redraw()

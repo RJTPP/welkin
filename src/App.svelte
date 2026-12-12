@@ -19,6 +19,13 @@
   let notice = $state('')
   let settings = $state.raw(defaultSettings)
   let scene = $state.raw<ReturnType<typeof attachWindow>>()
+  let clickThrough = $state(false)
+  let hasMenu = $state(true)
+  let overArt = $state(false)
+  let focused = $state(false)
+  let interactionRevision = 0
+  const faded = $derived(settings.fadeOnHover && overArt && !focused && !clickThrough && !editing && !notice && !failure)
+  const closeLabel = $derived(hasMenu ? 'Hide window' : 'Close window')
   let revision = 0
   let preview = $state.raw<Date>()
   let now = $state.raw(new Date())
@@ -27,6 +34,41 @@
     hour: 'numeric', minute: '2-digit', timeZone: settings.timeZone || undefined,
   }).format(instant))
   const label = $derived(skyLabel(instant, settings))
+
+  async function refreshInteraction() {
+    if (!desktop) return
+    const id = ++interactionRevision
+    try {
+      const state = await invoke<{ available: boolean; enabled: boolean }>('interaction_state')
+      if (id !== interactionRevision) return
+      clickThrough = state.enabled
+      hasMenu = state.available
+      overArt = false
+    } catch {
+      notice = 'Could not check window interaction.'
+    }
+  }
+
+  function restoreOpacity() { overArt = false }
+
+  function hover(event: PointerEvent) {
+    if (event.buttons || clickThrough || !settings.fadeOnHover || !canvas) return
+    // Leave edge resizing and the control strip at full opacity.
+    const { offsetX: x, offsetY: y } = event
+    overArt = Math.min(x, y, canvas.clientWidth - x, canvas.clientHeight - y) > 9
+  }
+
+  function drag(event: PointerEvent) {
+    restoreOpacity()
+    if (desktop && !clickThrough && event.button === 0) {
+      void desktop.startDragging().catch(() => { notice = 'Could not move the window.' })
+    }
+  }
+
+  $effect(() => {
+    if (!desktop || panel) return
+    void invoke('set_faded', { faded }).catch(() => { notice = 'Could not change window opacity.' })
+  })
 
   async function configure() {
     // A settings notification can arrive while the initial read is in flight.
@@ -76,22 +118,34 @@
   onMount(() => {
     if (panel || !canvas) return
     scene = attachWindow(canvas, message => { failure = message })
-    let unlisten: UnlistenFn | undefined
+    const listeners: UnlistenFn[] = []
     async function connect() {
       if (desktop) {
         try {
-          const stop = await listen('welkin:settings', () => void configure())
-          if (!scene) return stop()
-          unlisten = stop
+          for (const [event, callback] of [
+            ['welkin:settings', () => void configure()],
+            ['welkin:interaction', () => void refreshInteraction()],
+            ['welkin:interaction-error', () => { notice = 'Interaction restored. Could not save the change.' }],
+          ] as const) {
+            const stop = await listen(event, callback)
+            if (!scene) return stop()
+            listeners.push(stop)
+          }
         } catch {
-          await configure()
+          await Promise.all([configure(), refreshInteraction()])
           notice = 'Reopen Welkin to apply new settings.'
           return
         }
       }
-      await configure()
+      await Promise.all([configure(), refreshInteraction()])
     }
     void connect()
+    function reveal() {
+      restoreOpacity()
+      if (!document.hidden) void refreshInteraction()
+    }
+    window.addEventListener('resize', restoreOpacity)
+    document.addEventListener('visibilitychange', reveal)
 
     let timer: number | undefined
     function updateClock() {
@@ -104,7 +158,9 @@
     document.addEventListener('visibilitychange', updateClock)
     window.addEventListener('pageshow', updateClock)
     return () => {
-      unlisten?.()
+      listeners.forEach(stop => stop())
+      window.removeEventListener('resize', restoreOpacity)
+      document.removeEventListener('visibilitychange', reveal)
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', updateClock)
       window.removeEventListener('pageshow', updateClock)
@@ -118,14 +174,16 @@
   <main class="panel"><Settings close={closeSettings}/></main>
 {:else}
   <main class:lab>
-    <section aria-label="Welkin" class:failed={!!failure}>
+    <section aria-label="Welkin" class:failed={!!failure} class:passive={clickThrough} class:faded>
       <canvas bind:this={canvas} aria-label={'Illustrated river city · ' + label + ' · ' + time}
-        onpointerdown={(event) => { if (event.button === 0) void desktop?.startDragging() }}></canvas>
+        onpointermove={hover} onpointerleave={restoreOpacity} onpointercancel={restoreOpacity}
+        onpointerdown={drag}></canvas>
       {#if settings.clock !== 'hidden'}
         <time class:always={settings.clock === 'always'} datetime={instant.toISOString()}>{time}</time>
       {/if}
       {#if failure || notice}<p role="status">{failure || notice}</p>{/if}
-      <div class="actions">
+      <div class="actions" inert={clickThrough}
+        onfocusin={() => focused = true} onfocusout={() => focused = false}>
         <button type="button" title="Settings" aria-label="Settings" onclick={showSettings}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 8h3m6 0h9M3 16h9m6 0h3"/>
@@ -133,7 +191,7 @@
           </svg>
         </button>
         {#if desktop}
-          <button type="button" title="Hide window" aria-label="Hide window" onclick={() => desktop?.hide()}>
+          <button type="button" title={closeLabel} aria-label={closeLabel} onclick={() => desktop?.close()}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
           </button>
         {/if}
@@ -157,6 +215,8 @@
     font: 14px system-ui, sans-serif;
   }
   .panel { height: auto; min-height: 100dvh; background: #fcf6ea }
+  .lab section.faded { opacity: .42 }
+  .lab section { transition: opacity 160ms ease-out }
   .lab {
     box-sizing: border-box;
     height: auto;
@@ -180,6 +240,7 @@
   .failed canvas { opacity: 0 }
   time, .actions { position: absolute; transition: opacity 200ms ease-out; opacity: 0 }
   time {
+    color: #fff8ec;
     pointer-events: none;
     inset: auto auto 0 0;
     padding: 4cqw 6cqw 3cqw 4cqw;
@@ -192,9 +253,10 @@
     top: clamp(6px, 2.6cqw, 16px);
     right: clamp(6px, 2.6cqw, 16px);
     display: flex;
-    border: 1px solid #fff5df30;
+    border: 1px solid #51371d4d;
     border-radius: 8px;
-    background: #191522bd;
+    color: #291c19;
+    background: #fff8eaf0;
     overflow: hidden;
   }
   button {
@@ -203,17 +265,24 @@
     width: clamp(26px, 6.5cqw, 36px);
     aspect-ratio: 1;
     background: transparent;
-    color: #fff7eb;
+    color: inherit;
     border: none;
     cursor: pointer;
     padding: 0;
   }
-  button:hover, button:focus-visible { background: #fff5df38 }
+  button:hover, button:focus-visible { background: #6f401d28 }
   button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px }
   svg { width: 56%; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; fill: none }
-  section:is(:hover,:has(:focus-visible)) :is(.actions,time), time.always { opacity: 1 }
+  section:not(.passive):is(:hover,:focus-within) :is(.actions,time), time.always { opacity: 1 }
+  .passive .actions, .passive time:not(.always) { opacity: 0 }
+  @media (prefers-color-scheme: dark) {
+    .actions { color: #fff7eb; background: #191522eb; border-color: #fff5df38 }
+    button:hover, button:focus-visible { background: #fff5df38 }
+    .panel, dialog { background: #20232c }
+    .lab { background: radial-gradient(ellipse at 55% 20%, #302e37, #171a23 85%); color: #faf2e4 }
+  }
   @media (hover: none) { .actions, time { opacity: 1 } }
-  @media (prefers-reduced-motion: reduce) { time, .actions { transition: none } }
+  @media (prefers-reduced-motion: reduce) { time, .actions, .lab section { transition: none } }
   p {
     position: absolute;
     margin: 0;
@@ -226,7 +295,7 @@
     background: #181529cf;
   }
   dialog {
-    color-scheme: light;
+    color-scheme: light dark;
     padding: 0;
     width: min(430px, 94vw);
     max-height: 92dvh;

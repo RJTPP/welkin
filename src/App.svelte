@@ -1,0 +1,239 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte'
+  import { invoke, isTauri } from '@tauri-apps/api/core'
+  import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+  import { getCurrentWindow } from '@tauri-apps/api/window'
+  import { attachWindow } from './renderer/window'
+  import { skyLabel } from './scene/time'
+  import { defaultSettings, readSettings } from './settings'
+  import Preview from './Preview.svelte'
+  import Settings from './Settings.svelte'
+
+  const desktop = isTauri() ? getCurrentWindow() : null
+  const lab = import.meta.env.DEV && !desktop
+  const panel = desktop ? desktop.label === 'settings' : new URLSearchParams(location.search).has('settings')
+  let canvas = $state<HTMLCanvasElement>()
+  let modal = $state<HTMLDialogElement>()
+  let editing = $state(false)
+  let failure = $state('')
+  let notice = $state('')
+  let settings = $state.raw(defaultSettings)
+  let scene = $state.raw<ReturnType<typeof attachWindow>>()
+  let revision = 0
+  let preview = $state.raw<Date>()
+  let now = $state.raw(new Date())
+  const instant = $derived(preview ?? now)
+  const time = $derived(new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric', minute: '2-digit', timeZone: settings.timeZone || undefined,
+  }).format(instant))
+  const label = $derived(skyLabel(instant, settings))
+
+  async function configure() {
+    // A settings notification can arrive while the initial read is in flight.
+    const current = ++revision
+    try {
+      const next = import.meta.env.VITE_BENCHMARK === '1' ? defaultSettings : await readSettings()
+      if (!scene || current !== revision) return
+      settings = next
+      scene.configure(next)
+      notice = ''
+      if (desktop) {
+        await desktop.setAlwaysOnTop(next.alwaysOnTop).catch(() => {
+          if (current === revision) notice = 'Could not change window priority.'
+        })
+      }
+    } catch {
+      if (current === revision) notice = 'Could not load settings.'
+    }
+  }
+
+  function changePreview(date?: Date) {
+    preview = date
+    scene?.preview(date)
+  }
+
+  async function showSettings() {
+    if (desktop) {
+      await invoke('open_settings').catch(() => { notice = 'Could not open settings.' })
+    } else {
+      editing = true
+      await tick()
+      modal?.showModal()
+    }
+  }
+
+  function closeSettings(saved: boolean) {
+    if (desktop) {
+      void desktop.close()
+    } else if (panel) {
+      location.search = ''
+    } else {
+      modal?.close()
+      if (saved) void configure()
+    }
+  }
+
+  onMount(() => {
+    if (panel || !canvas) return
+    scene = attachWindow(canvas, message => { failure = message })
+    let unlisten: UnlistenFn | undefined
+    async function connect() {
+      if (desktop) {
+        try {
+          const stop = await listen('welkin:settings', () => void configure())
+          if (!scene) return stop()
+          unlisten = stop
+        } catch {
+          await configure()
+          notice = 'Reopen Welkin to apply new settings.'
+          return
+        }
+      }
+      await configure()
+    }
+    void connect()
+
+    let timer: number | undefined
+    function updateClock() {
+      clearTimeout(timer)
+      if (document.hidden) return
+      now = new Date()
+      timer = window.setTimeout(updateClock, 60_000 - Date.now() % 60_000)
+    }
+    updateClock()
+    document.addEventListener('visibilitychange', updateClock)
+    window.addEventListener('pageshow', updateClock)
+    return () => {
+      unlisten?.()
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', updateClock)
+      window.removeEventListener('pageshow', updateClock)
+      scene?.dispose()
+      scene = undefined
+    }
+  })
+</script>
+
+{#if panel}
+  <main class="panel"><Settings close={closeSettings}/></main>
+{:else}
+  <main class:lab>
+    <section aria-label="Welkin" class:failed={!!failure}>
+      <canvas bind:this={canvas} aria-label={'Illustrated river city · ' + label + ' · ' + time}
+        onpointerdown={(event) => { if (event.button === 0) void desktop?.startDragging() }}></canvas>
+      {#if settings.clock !== 'hidden'}
+        <time class:always={settings.clock === 'always'} datetime={instant.toISOString()}>{time}</time>
+      {/if}
+      {#if failure || notice}<p role="status">{failure || notice}</p>{/if}
+      <div class="actions">
+        <button type="button" title="Settings" aria-label="Settings" onclick={showSettings}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 8h3m6 0h9M3 16h9m6 0h3"/>
+            <circle cx="9" cy="8" r="2.7"/><circle cx="15" cy="16" r="2.7"/>
+          </svg>
+        </button>
+        {#if desktop}
+          <button type="button" title="Hide window" aria-label="Hide window" onclick={() => desktop?.hide()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        {/if}
+      </div>
+    </section>
+    {#if lab && scene}<Preview change={changePreview} />{/if}
+  </main>
+  {#if editing}
+    <dialog bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>
+      <Settings close={closeSettings}/>
+    </dialog>
+  {/if}
+{/if}
+
+<style>
+  main {
+    display: grid;
+    height: 100dvh;
+    color: #fff8ec;
+    background: #18213e;
+    font: 14px system-ui, sans-serif;
+  }
+  .panel { height: auto; min-height: 100dvh; background: #fcf6ea }
+  .lab {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 100dvh;
+    padding: 24px 0;
+    justify-content: center;
+    align-content: center;
+    grid-template-columns: min(92vw, max(300px, 145dvh - 220px), 960px);
+    gap: 25px;
+    background: radial-gradient(ellipse at 55% 20%, #fffaee, #f4e7d3 85%);
+    color: #433124;
+  }
+  section { position: relative; overflow: hidden; container-type: inline-size; user-select: none }
+  .lab section {
+    aspect-ratio: 3 / 2;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px #40260c40, 0 12px 32px #4228012b;
+  }
+  canvas { position: absolute; width: 100%; height: 100% }
+  .failed { background: url('/master-02.png') center / cover }
+  .failed canvas { opacity: 0 }
+  time, .actions { position: absolute; transition: opacity 200ms ease-out; opacity: 0 }
+  time {
+    pointer-events: none;
+    inset: auto auto 0 0;
+    padding: 4cqw 6cqw 3cqw 4cqw;
+    background: radial-gradient(ellipse at bottom left, #100b10b8, transparent 72%);
+    font: 400 clamp(17px, 5.7cqw, 38px)/1.1 Georgia, serif;
+    letter-spacing: -.02em;
+    text-shadow: 0 1px 4px #100b10;
+  }
+  .actions {
+    top: clamp(6px, 2.6cqw, 16px);
+    right: clamp(6px, 2.6cqw, 16px);
+    display: flex;
+    border: 1px solid #fff5df30;
+    border-radius: 8px;
+    background: #191522bd;
+    overflow: hidden;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: clamp(26px, 6.5cqw, 36px);
+    aspect-ratio: 1;
+    background: transparent;
+    color: #fff7eb;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  button:hover, button:focus-visible { background: #fff5df38 }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px }
+  svg { width: 56%; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; fill: none }
+  section:is(:hover,:has(:focus-visible)) :is(.actions,time), time.always { opacity: 1 }
+  @media (hover: none) { .actions, time { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { time, .actions { transition: none } }
+  p {
+    position: absolute;
+    margin: 0;
+    inset: 3cqw auto auto 3cqw;
+    padding: 5px 9px;
+    max-width: 55%;
+    color: white;
+    font-size: 12px;
+    border-radius: 6px;
+    background: #181529cf;
+  }
+  dialog {
+    color-scheme: light;
+    padding: 0;
+    width: min(430px, 94vw);
+    max-height: 92dvh;
+    background: #fcf6ea;
+    border: none;
+    border-radius: 13px;
+    box-shadow: 0 12px 48px #10090b5c;
+  }
+  dialog::backdrop { background: #20122172 }
+</style>

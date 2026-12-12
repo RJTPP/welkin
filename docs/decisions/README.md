@@ -1,0 +1,12 @@
+# Architecture decision records
+
+Record a choice here when changing it later would be costly or when a
+future contributor will need the rationale. Routine choices can stay in
+the milestone plan.
+
+Use a numbered filename such as `001-desktop-framework.md`. Include the
+status and date, problem, options considered, decision and consequences.
+Link a replacement record when a decision changes. Update the architecture
+overview to reflect the current design.
+
+- [001 · Desktop and rendering stack](001-desktop-rendering.md)

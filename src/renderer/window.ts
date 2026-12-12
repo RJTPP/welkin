@@ -11,12 +11,24 @@ const benchmark = import.meta.env.VITE_BENCHMARK === '1'
 type AmbientState = { battery: boolean; idle: boolean; occluded: boolean }
 const active: AmbientState = { battery: false, idle: false, occluded: false }
 
+// Some platforms pause the monotonic clock during sleep. Wall time also
+// catches a suspension with no visibility or pageshow event.
+function sampleTime() {
+  return { tick: performance.now(), wall: Date.now() }
+}
+type Sample = ReturnType<typeof sampleTime>
+
+function interrupted(start: Sample, end: Sample) {
+  return end.tick - start.tick >= 1000 || end.wall - start.wall >= 1000 || end.wall < start.wall
+}
+
 export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: string) => void) {
   let renderer: Compositor | undefined
   let settings = defaultSettings
   let preview: Date | undefined
   let phase = 0
-  let previousTick: number | undefined
+  let previousTick: Sample | undefined
+  let lastProbe: Sample | undefined
   let frozen = false
   let state = active
   let pollTimer: number | undefined
@@ -40,9 +52,17 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   // covered lets the window recover even without a visibilitychange event.
   async function poll() {
     if (!isTauri() || !renderer || document.hidden) return
+    clearTimeout(pollTimer)
     const id = ++request
+    const sent = sampleTime()
+    lastProbe = sent
     const next = await invoke<AmbientState>('ambient_state').catch(() => active)
     if (id !== request || document.hidden) return
+    // A pre-sleep response can run before the overdue drawing timer.
+    if (interrupted(sent, sampleTime())) {
+      void poll()
+      return
+    }
     const previous = state
     state = next
     if (state.occluded !== previous.occluded || state.idle !== previous.idle) {
@@ -64,25 +84,29 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   function redraw() {
     clearTimeout(timer)
     if (!renderer || document.hidden || state.occluded) return
-    const now = performance.now()
-    const elapsed = now - started
+    const now = sampleTime()
+    const elapsed = now.tick - started
     const still = frozen || motion.matches || state.idle ||
       (benchmark && elapsed >= 9000 && elapsed < 18000)
     // A late callback after system sleep samples the current sky immediately.
     // Only advance decoration across ordinary, uninterrupted frame intervals.
     if (!still && previousTick !== undefined) {
-      const delta = now - previousTick
-      if (delta > 0 && delta < 1000) phase = (phase + delta / 1000) % LOOP_SECONDS
+      if (interrupted(previousTick, now)) {
+        // Refresh once if the drawing timer beats the native reply on wake.
+        if (lastProbe && interrupted(lastProbe, now)) void poll()
+      } else {
+        phase = (phase + (now.tick - previousTick.tick) / 1000) % LOOP_SECONDS
+      }
     }
     previousTick = still ? undefined : now
-    const instant = preview ?? new Date()
+    const instant = preview ?? new Date(now.wall)
     const second = Math.floor(instant.getTime() / 1000)
     if (!sky || lastSecond !== second) {
       lastSecond = second
       sky = skyAt(instant, settings)
     }
     renderer.draw({ ...sky, seconds: phase })
-    measure?.record(performance.now() - now)
+    measure?.record(performance.now() - now.tick)
     schedule(still)
   }
 

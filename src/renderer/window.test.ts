@@ -223,3 +223,29 @@ test.each([true, false])('a full motion cycle keeps elapsed time on battery=%s',
   expect(scene.motionSeconds()).toBeCloseTo(ticks * interval / 1000 - 600)
   scene.dispose()
 })
+
+test.each(['native', 'draw'])('wake refreshes stale power when %s runs first', async first => {
+  const replies: Array<(state: typeof active) => void> = []
+  const { scene } = await setup(false, () => new Promise(resolve => replies.push(resolve)))
+  replies[0](active)
+  await vi.advanceTimersByTimeAsync(15_000)
+  expect(replies).toHaveLength(2)
+  const seconds = scene.motionSeconds()
+  draw.mockClear()
+  // No lifecycle event and the monotonic clock stood still during sleep.
+  vi.setSystemTime(new Date('2026-04-21T16:00:15Z'))
+  if (first === 'native') {
+    replies[1]({ ...active, occluded: true })
+    await vi.advanceTimersByTimeAsync(0)
+  }
+  await vi.advanceTimersByTimeAsync(8)
+  expect(draw).toHaveBeenCalledExactlyOnceWith({ date: new Date('2026-04-21T16:00:15.008Z'), seconds })
+  expect(replies).toHaveLength(3)
+  replies[2]({ ...active, battery: true })
+  if (first === 'draw') replies[1](active)
+  draw.mockClear()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(draw).toHaveBeenCalledTimes(4)
+  expect(vi.getTimerCount()).toBe(2)
+  scene.dispose()
+})

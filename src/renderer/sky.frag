@@ -155,11 +155,19 @@ float cupShadow(vec2 point) {
 
 vec3 interior(vec3 ink, float wood) {
     vec2 p = uv * size;
+    // Borrow grain from the next sunlit strip to lift the fixed shadow
+    // under the cup. Only the bare desk can receive this patch.
+    vec2 foot = p - vec2(531.,913.);
+    foot.y -= .12 * foot.x;
+    float patchWeight = 1. - smoothstep(.87,1.32,length(foot / vec2(82.,23.)));
+    vec2 grainUV = uv + vec2(89.,-39.) / size;
+    vec3 grainSample = texture(master,grainUV).rgb;
+    ink = mix(ink,grainSample,wood * patchWeight);
     float warm = smoothstep(.02,.44,ink.r - ink.b);
     vec3 neutral = mix(ink, ink.g * vec3(1.06,1.,.98), warm * .81);
     // The blue channel preserves grain under the copper light on the desk.
-    float relief = ink.g - .5 * (textureOffset(master,uv,ivec2(0,-4)).g
-                                      + textureOffset(master,uv,ivec2(0,4)).g);
+    float relief = (ink.g - .5 * (textureOffset(master,uv,ivec2(0,-4)).g
+                                   + textureOffset(master,uv,ivec2(0,4)).g)) * (1. - patchWeight);
     vec3 grain = vec3(.32,.205,.148) + (ink.b - .24) * .5 + (ink.g - .26) * .21
                + .44 * clamp(relief,-.10,.10);
     neutral = mix(neutral,grain,wood * .85);
@@ -170,11 +178,7 @@ vec3 interior(vec3 ink, float wood) {
     beam += .37 * (1. - smoothstep(.003,.011,abs(band - .073)));
     beam *= 1. + clamp(relief * 2.,-.26,.26);
     float evening = (1. - morning) * (1. - day) * smoothstep(-3.,1.,altitude);
-    // Recover the original streaks of paint at dusk, except for the
-    // painted shadow. The moving shadow is projected separately.
-    float trail = smoothstep(.31,.336,uv.x) * (1. - smoothstep(.38,.414,uv.x))
-                * (1. - smoothstep(.012,.028,abs(uv.y - .892)));
-    neutral = mix(neutral,ink,wood * evening * (1. - trail) * .82);
+    neutral = mix(neutral,ink,wood * evening * .82);
     float visible = smoothstep(-3.,3.,altitude);
     float shadow = cupShadow(p) * wood;
     vec3 light = mix(vec3(.98,.50,.21),vec3(1.,.81,.61),morning);

@@ -22,8 +22,9 @@
   let appearance: Appearance | undefined
   function previewAppearance(value?: Appearance) {
     appearance = value
-    settings = value ? { ...saved, ...value } : saved
-    scene?.configure(settings)
+    const next = value ? { ...saved, ...value } : saved
+    settings = next
+    scene?.configure(next)
   }
   let scene = $state.raw<ReturnType<typeof attachWindow>>()
   let clickThrough = $state(false)

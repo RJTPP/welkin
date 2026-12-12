@@ -127,3 +127,9 @@ test('daylight summary supports manual overrides, polar days and mismatched zone
   expect(daylightSummary(day, { ...polar, sunrise: '22:00', sunset: '04:00' }).rise).toBe('22:00')
   expect(daylightSummary(day, { ...utc, latitude: 0, longitude: 0, timeZone: 'Pacific/Kiritimati' }).rise).toMatch(/^(19|20):/)
 })
+
+test('does not lose the first sunset after polar day', () => {
+  const summary = daylightSummary(new Date('2026-07-27T12:00Z'), { ...utc, latitude: 70, longitude: 0 })
+  expect(summary.rise).toBe('No sunrise')
+  expect(summary.set).toMatch(/^23:5/)
+})

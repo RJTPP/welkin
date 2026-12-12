@@ -1,6 +1,6 @@
 <script lang="ts">
   import { locationRequest } from './location'
-  import { onMount } from 'svelte'
+  import { onMount, untrack, tick } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
   import { getCurrentWindow } from '@tauri-apps/api/window'
   import { daylightSummary } from './scene/time'
@@ -29,6 +29,11 @@
   let message = $state('')
 
   const sections = ['General', 'Location & Time', 'Appearance', 'Window']
+  let content = $state<HTMLFieldSetElement>()
+  let saveButton = $state<HTMLButtonElement>()
+  $effect(() => {
+    if (section && content) content.scrollTop = 0
+  })
   let section = $state('General')
   let welcome = $state(native && new URLSearchParams(location.search).has('welcome'))
   let baseline = $state.raw(defaultSettings)
@@ -56,7 +61,7 @@
     if (loading || welcome || closing) return
     const paint = appearance(draft)
     if (native) void emit('welkin:preview', paint).catch(() => { message = 'Preview unavailable.' })
-    else preview?.(paint)
+    else untrack(() => preview?.(paint))
   })
 
   async function resize(percent: number, commit = false) {
@@ -78,7 +83,7 @@
 
   // The menu can restore interaction while Settings is open. Keep this
   // switch separate from the draft so saving other options respects recovery.
-  async function refreshInteraction() {
+  async function refreshInteraction(preserveDraft = false) {
     const revision = ++interactionRevision
     canChangeInteraction = false
     try {
@@ -86,7 +91,7 @@
       if (revision !== interactionRevision) return
       pendingInteraction = state.pending
       initialClickThrough = state.enabled
-      clickThrough = state.enabled
+      if (!preserveDraft) clickThrough = state.enabled
       canChangeInteraction = state.available && !!unlisten
     } catch {
       // Other preferences remain usable even if the menu is unavailable.
@@ -95,6 +100,7 @@
 
   onMount(() => {
     let disposed = false
+    const preset = native ? listen('welkin:preset', () => { size = 0 }).catch(() => undefined) : undefined
     const wake = native ? listen('welkin:ambient', lookup.resume).catch(() => undefined) : undefined
     const clock = setInterval(() => { now = new Date() }, 60000)
     const onClose = native ? getCurrentWindow().onCloseRequested(e => {
@@ -130,6 +136,7 @@
       void onClose?.then(stop => stop?.())
       preview?.()
       lookup.cancel()
+      void preset?.then(stop => stop?.())
       void wake?.then(stop => stop?.())
       disposed = true
       interactionRevision++
@@ -193,6 +200,9 @@
       section = 'Location & Time'
       return
     }
+    const focused = document.activeElement
+    const scroll = content?.scrollTop ?? 0
+    const previousSection = section
     saving = true
     savedHint = false
     try {
@@ -225,7 +235,7 @@
           pendingInteraction = false
           initialClickThrough = enabled
         } catch {
-          await refreshInteraction()
+          await refreshInteraction(true)
           message = pendingInteraction
             ? 'Click-through is off for this session. Save again to keep it off after restart. Login was unchanged.'
             : 'Preferences saved. Could not update click-through. Login was unchanged.'
@@ -249,14 +259,31 @@
       }
     } finally {
       saving = false
+      await tick()
+      if (!closing && content && previousSection === section) {
+        content.scrollTop = scroll
+        const target = focused instanceof HTMLElement && focused.isConnected && !focused.matches(':disabled')
+          ? focused : saveButton
+        target?.focus({ preventScroll: true })
+      }
     }
   }
 
+  let rememberSetup = welcome
   async function finish(saved: boolean) {
     if (closing) return
     closing = true
     try {
-      if (native && new URLSearchParams(location.search).has('welcome')) await completeSetup()
+      if (rememberSetup && !saved) {
+        rememberSetup = false
+        try {
+          await completeSetup()
+        } catch {
+          closing = false
+          message = 'Could not remember setup. Choose Cancel to close anyway. Setup may return next time.'
+          return
+        }
+      }
       await close(saved)
     } catch {
       closing = false
@@ -277,7 +304,7 @@
       {/each}
     </nav>
   {/if}
-  <fieldset disabled={loading || saving}>
+  <fieldset bind:this={content} disabled={loading || saving}>
     {#if welcome}
       <div class="scape"></div>
       <h2>Welcome to Welkin</h2>
@@ -425,7 +452,7 @@
     {#if !welcome}
       <button type="button" disabled={saving} onclick={dismiss}>Cancel</button>
       <button type="submit" disabled={!dirty || resizing || saving || locating || loading}>Apply</button>
-      <button type="button" class="primary" disabled={resizing || saving || locating || loading} onclick={() => apply(true)}>
+      <button bind:this={saveButton} type="button" class="primary" disabled={resizing || saving || locating || loading} onclick={() => apply(true)}>
         {saving ? 'Saving…' : 'Save & Close'}
       </button>
     {/if}

@@ -34,7 +34,9 @@ pub fn reveal(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 pub fn preset(window: &WebviewWindow, percent: u16) -> tauri::Result<()> {
+    use tauri::Emitter;
     end_preview(window, false);
+    let _ = window.emit_to("settings", "welkin:preset", ());
     configure(window, Action::Preset(percent))
 }
 
@@ -73,6 +75,8 @@ pub async fn preview_size(window: WebviewWindow, percent: u16, commit: bool) -> 
             if let Ok(native) = crate::frame::native(&scene) {
                 if percent == 0 {
                     end_preview(&scene, false);
+                } else if commit && ORIGINAL.get().is_none() {
+                    // The menu already superseded the preview.
                 } else {
                     let frame = ORIGINAL.get().unwrap_or_else(|| {
                         native.setFrameAutosaveName(ns_string!(""));

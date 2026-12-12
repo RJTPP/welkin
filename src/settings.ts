@@ -132,5 +132,10 @@ export async function needsSetup() {
 export async function completeSetup() {
   if (!isTauri()) return
   await store.set('setupComplete', true)
-  await store.save()
+  try {
+    await store.save()
+  } catch (error) {
+    await store.set('setupComplete', false)
+    throw error
+  }
 }

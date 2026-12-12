@@ -91,7 +91,7 @@ fn change(app: &AppHandle, enabled: bool) -> Result<(), String> {
     app.state::<Interaction>()
         .pending
         .store(result.is_err(), Ordering::Relaxed);
-    let _ = app.emit("welkin:interaction", ());
+    let _ = app.emit_to("main", "welkin:interaction", ());
     result.map_err(|_| "Interaction restored, but the change could not be saved.".into())
 }
 
@@ -107,6 +107,7 @@ pub fn restore(app: &AppHandle) -> tauri::Result<()> {
         eprintln!("{message}");
         let _ = app.emit_to("main", "welkin:interaction-error", message);
     }
+    let _ = app.emit_to("settings", "welkin:interaction", ());
     crate::reveal(app)
 }
 

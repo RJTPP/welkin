@@ -8,9 +8,16 @@ publish = false
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+cc = "1"
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2.13", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-store = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSWindow", "NSScreen"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSString", "NSGeometry"] }
 
 [features]
 benchmark = []

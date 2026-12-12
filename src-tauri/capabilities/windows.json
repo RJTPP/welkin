@@ -1,0 +1,37 @@
+[
+  {
+    "identifier": "welkin-shared",
+    "description": "Read local preferences in both bundled views.",
+    "windows": ["main", "settings"],
+    "permissions": [
+      "store:allow-load",
+      "store:allow-get"
+    ]
+  },
+  {
+    "identifier": "welkin-main",
+    "description": "Manage the always-on-top scene and its borderless controls.",
+    "windows": ["main"],
+    "permissions": [
+      "core:event:allow-listen",
+      "core:event:allow-unlisten",
+      "core:window:allow-set-always-on-top",
+      "core:window:allow-start-dragging",
+      "core:window:allow-hide"
+    ]
+  },
+  {
+    "identifier": "welkin-settings",
+    "description": "Save settings, notify the scene, and manage launch at login.",
+    "windows": ["settings"],
+    "permissions": [
+      "store:allow-set",
+      "store:allow-save",
+      "core:event:allow-emit",
+      "core:window:allow-close",
+      "autostart:allow-is-enabled",
+      "autostart:allow-enable",
+      "autostart:allow-disable"
+    ]
+  }
+]

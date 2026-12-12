@@ -14,8 +14,8 @@
       {
         "label": "main",
         "title": "Welkin",
-        "titleBarStyle": "Overlay",
-        "hiddenTitle": true,
+        "decorations": false,
+        "visible": false,
         "width": 480,
         "height": 320,
         "minWidth": 240,
@@ -29,6 +29,9 @@
     }
   },
   "bundle": {
-    "active": false
+    "active": true,
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "targets": ["app"],
+    "macOS": { "minimumSystemVersion": "11.0" }
   }
 }

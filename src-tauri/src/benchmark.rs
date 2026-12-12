@@ -17,17 +17,27 @@ pub fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     println!("[welkin] 0s visible");
     thread::spawn(move || {
         thread::sleep(Duration::from_secs(18));
-        if let Err(err) = window.minimize() {
-            eprintln!("[welkin] minimize failed: {err}");
+        // Exercise the same hide/show path as the menu bar. A borderless
+        // accessory window has no standard minimize control or Dock tile.
+        if let Err(err) = window.hide() {
+            eprintln!("[welkin] hide failed: {err}");
             return;
         }
-        println!("[welkin] {:?} minimized", start.elapsed());
+        println!(
+            "[welkin] {:?} hidden, visible={:?}",
+            start.elapsed(),
+            window.is_visible()
+        );
         thread::sleep(Duration::from_secs(15));
-        if let Err(err) = window.unminimize() {
+        if let Err(err) = window.show() {
             eprintln!("[welkin] restore failed: {err}");
             return;
         }
-        println!("[welkin] {:?} restored", start.elapsed());
+        println!(
+            "[welkin] {:?} restored, visible={:?}",
+            start.elapsed(),
+            window.is_visible()
+        );
     });
     Ok(())
 }

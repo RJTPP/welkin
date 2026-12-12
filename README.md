@@ -28,6 +28,10 @@ You can set both sunrise and sunset to override solar timing, including
 daylight through midnight. The clock follows your chosen time zone.
 The moon phase follows the date. Without coordinates, its path is approximate.
 
+Clouds drift slowly, sunlight shimmers on the river and groups of windows
+light up as evening falls. Turn on **Reduce Motion** in macOS to stop the
+decorative movement. The clock and daylight still update each minute.
+
 ## Run the prototype
 
 Use Node.js, pnpm 11 and, for the desktop app, Rust 1.94+ and Xcode
@@ -52,8 +56,10 @@ For the browser preview, run `pnpm dev` on its own and open
 [localhost:1420](http://localhost:1420). Scrub the time, select a date
 or choose **Use clock** to follow the computer's time. The slider uses
 the device time zone. The scene and clock use the selected preferences.
-Browser settings stay in the browser. The timeline is excluded from
-desktop builds.
+Use **Motion** to set the cloud and water position independently. Choose
+**Play** to animate it or **Freeze** to pause in place. Play is unavailable
+with Reduce Motion enabled. Browser settings stay in the browser.
+Desktop builds omit these preview controls.
 
 ## Project guide
 

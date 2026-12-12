@@ -30,9 +30,17 @@ build. For renderer changes also [profile the desktop app](docs/architecture.md#
 Run `pnpm dev` and open the [lighting checks](http://localhost:1420/scripts/check-lighting.html)
 in a WebGL 2 browser. This development page renders six fixed UTC times with
 the same cloud phase. It checks geometry, the noon river, window lights
-and exposure. Compare the light on the cup and the water at 06:15 and
+and exposure. It also checks that motion stays inside the intended regions,
+repeats at 600 seconds and leaves the city lights on their own schedule.
+Compare the light on the cup and the water at 06:15 and
 17:45. The shadow should fall away from the sun in each view. Inspect
 the smallest size and test Reduce Motion in the app as well.
+
+In the browser preview, set the date to June 29, 2026 and try noon and
+17:45. Move **Motion** between 0 and 105 seconds. Clouds and reflected
+light should move while the room, bridge and rooftops hold still. Choose
+**Play**, scrub the local time through twilight, then **Freeze**. Check
+that the same time and motion position reproduce the same scene.
 
 ## Pull requests
 

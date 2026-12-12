@@ -1,18 +1,61 @@
 # River window artwork
 
 Two original paintings were generated with OpenAI ImageGen for Welkin.
-The [sunset scene](../public/master-02.png) was generated from a text
-description. The [daylight sky](../public/daylight.png) was generated
-using that painting as the sole visual reference. Both files retain
-their embedded provenance data. Artwork licensing is pending and
-separate from the planned code license.
+The [sunset scene](../public/master-02.png) came from a text description.
+The [daylight sky](../public/daylight.png) used that scene as its sole
+visual reference. Both retain their embedded provenance data. Artwork
+licensing is pending and separate from the planned code license.
 
-The compositor samples both paintings without overwriting the sources.
-Coordinates for the opening, river and lamp pool use the sunset
-painting's 1536 × 1024 space. A shader separates the warm window lights,
-adds moving celestial bodies and stars, and mixes sky colors using solar
-elevation. If the base composition changes, update these regions and
-inspect the horizon, sun, plant and lamp edges at noon and midnight.
+## Same sun height, different light
+
+These browser captures use June 29, 2026 with the default 06:00–18:00
+daylight schedule and motion paused. Look at the cup shadow and the
+glint on the water. The pale disc on the left at 17:45 is the rising moon.
+
+| 06:15 · Morning | 17:45 · Evening |
+| --- | --- |
+| ![Cool sky with light coming from the left](images/river-morning.png) | ![Sunset over the river with the shadow cast to the left](images/river-evening.png) |
+
+## How to change the light
+
+The compositor uploads two paintings and one generated material map. All
+three use 1536 × 1024 RGBA8 textures, totaling 18 MiB before framebuffers
+and temporary allocations. The static fallback shows the original sunset.
+
+The [material map](../src/scene/painting.ts) uses the top left of the
+painting as its origin. Paint back to front, keeping the path holes for
+the frame and cup handle. Read the channels in the [shader](../src/renderer/sky.frag)
+as follows.
+
+| Region | Map color | Lighting and motion boundary |
+| --- | --- | --- |
+| Sky | Red | The sun, moon and clouds move behind the room and ridge. The shader refines leaf and roof edges from the original pigments. |
+| City | Black | Buildings and hills stay fixed. Warm panes light up separately from the walls. The bridge occludes reflected light. |
+| River | Green | The banks contain the solar reflection. Retain fine ripples when suppressing the painted sunset streak. |
+| Room and props | Blue | The frame, lamp, books and cup hold their positions. A separate light pool reaches the plant and desk. |
+| Exposed desk | Cyan | The sun casts a moving cup shadow on bare wood. The green channel can be reused here because the river ends above the sill. |
+
+Use the master for cloud brushwork near the horizon. The blue sky comes
+from two samples of the daylight painting. Across the visible aperture,
+the primary cloud sample has horizontal bounds 0.012–0.988 and the
+secondary sample 0.154–0.986 in normalized texture coordinates. Leave the
+margins intact when adjusting travel. Keep the vertical samples below 1
+even at the lowest point of the skyline.
+
+The [solar curves](../src/scene/time.ts) control daylight, night, the
+morning palette and artificial light independently. Sun height sets
+exposure. Its horizontal projection distinguishes a pale dawn on the
+left from a warm evening on the right. Light changes continuously as the
+sun crosses the horizon. The reflection can disappear when the sun moves
+away from the river. The phase and position of the moon are independent
+of the painted disc.
+
+If the composition changes, update the masks, the original disc and cup
+coordinates, the placement of the lamp and the samples in the
+[lighting checks](../scripts/check-lighting.html). Inspect both dawn
+and dusk, including the narrow spaces around the lamp and hanging vine.
+
+## Icon
 
 The application icon is an original vector drawing. Generate the macOS
 and PNG variants from `src-tauri/icons/window.svg` with `pnpm tauri icon`

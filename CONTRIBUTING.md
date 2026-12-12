@@ -25,6 +25,15 @@ The documentation check covers relative inline links and trailing whitespace
 in Markdown files. Use `pnpm tauri build --no-bundle` for a native release
 build. For renderer changes also [profile the desktop app](docs/architecture.md#desktop-benchmark).
 
+## Check the river lighting
+
+Run `pnpm dev` and open the [lighting checks](http://localhost:1420/scripts/check-lighting.html)
+in a WebGL 2 browser. This development page renders six fixed UTC times with
+the same cloud phase. It checks geometry, the noon river, window lights
+and exposure. Compare the light on the cup and the water at 06:15 and
+17:45. The shadow should fall away from the sun in each view. Inspect
+the smallest size and test Reduce Motion in the app as well.
+
 ## Pull requests
 
 Start from `dev` and target `dev` for contributions. Use focused Conventional

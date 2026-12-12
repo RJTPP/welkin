@@ -122,6 +122,14 @@
     }
   }
 
+  let clock: ReturnType<typeof setTimeout>
+  function refreshTime() {
+    lookup.resume()
+    clearTimeout(clock)
+    now = new Date()
+    if (!document.hidden) clock = setTimeout(refreshTime, 60_000 - now.getTime() % 60_000)
+  }
+
   onMount(() => {
     let disposed = false
     const capture = native ? listen<string>('welkin:capture', e => {
@@ -135,8 +143,8 @@
       requestClose()
     }).catch(() => undefined) : undefined
     const preset = native ? listen('welkin:preset', () => { size = 0 }).catch(() => undefined) : undefined
-    const wake = native ? listen('welkin:ambient', lookup.resume).catch(() => undefined) : undefined
-    const clock = setInterval(() => { now = new Date() }, 60000)
+    const wake = native ? listen('welkin:ambient', () => { if (!disposed) refreshTime() }).catch(() => undefined) : undefined
+    refreshTime()
     const onClose = native ? getCurrentWindow().onCloseRequested(e => {
       e.preventDefault()
       if (closing) return
@@ -176,7 +184,7 @@
     void init()
     return () => {
       clearTimeout(hintTimer)
-      clearInterval(clock)
+      clearTimeout(clock)
       void onClose?.then(stop => stop?.())
       preview?.()
       lookup.cancel()
@@ -377,8 +385,8 @@
   }
 </script>
 
-<svelte:window onfocus={lookup.resume} onblur={() => recording = -1} onkeydown={keydown} />
-<svelte:document onvisibilitychange={lookup.resume} />
+<svelte:window onfocus={refreshTime} onblur={() => recording = -1} onkeydown={keydown} />
+<svelte:document onvisibilitychange={refreshTime} />
 
 <form aria-label="Welkin settings" novalidate onsubmit={event => { event.preventDefault(); void apply(false) }}>
   {#if !welcome}

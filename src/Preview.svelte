@@ -2,7 +2,8 @@
   import { onMount } from 'svelte'
   import { LOOP_SECONDS } from './scene/motion'
 
-  let { change, motionSeconds }: {
+  let { change, motionSeconds, animate }: {
+    animate: boolean
     change: (date?: Date, seconds?: number) => void
     motionSeconds: () => number
   } = $props()
@@ -21,6 +22,11 @@
     playing = false
   }
 
+  const reason = $derived(reduced ? 'Reduce Motion is on' : !animate ? 'Enable Animate the scene in Appearance to play' : undefined)
+  $effect(() => {
+    if (reason && playing) freeze()
+  })
+
   function toggleMotion() {
     if (playing) freeze()
     else playing = true
@@ -29,7 +35,6 @@
   onMount(() => {
     function onMotionChange() {
       reduced = motion.matches
-      if (reduced && playing) freeze()
     }
     motion.addEventListener('change', onMotionChange)
     return () => motion.removeEventListener('change', onMotionChange)
@@ -64,7 +69,7 @@
       <input id="phase" type="range" aria-label="Motion phase" aria-valuetext={phaseText}
         min="0" max={LOOP_SECONDS} step="0.1" bind:value={phase} disabled={playing} />
       <output for="phase">{playing ? 'Playing' : phaseText}</output>
-      <button disabled={reduced} title={reduced ? 'Turn off Reduce Motion to play' : undefined}
+      <button disabled={!!reason} title={reason}
         onclick={toggleMotion}>
         {playing ? 'Freeze' : 'Play'}
       </button>

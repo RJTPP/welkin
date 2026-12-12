@@ -136,24 +136,49 @@ export function daylightSummary(date: Date, s: Settings) {
   let set = 'No sunset'
   // Near polar transitions there can be just one event. Follow the
   // same horizon as skyAt, including a 25-hour day at a DST boundary.
-  const horizon = (ms: number) => getPosition(new Date(ms), s.latitude!, s.longitude!).altitude >= -0.833 * radians
-  const minute = 60_000
-  const start = Math.floor(date.getTime() / minute) * minute - 26 * 3600000
-  let above = horizon(start)
-  for (let t = start + minute; t <= start + 52 * 3600000; t += minute) {
-    const next = horizon(t)
-    if (next === above) continue
-    above = next
-    let low = t - minute
-    let high = t
+  const elevation = (ms: number) => getPosition(new Date(ms), s.latitude!, s.longitude!).altitude + 0.833 * radians
+  function crossing(low: number, high: number, rising: boolean) {
     while (high - low > 1) {
       const mid = Math.floor((low + high) / 2)
-      if (horizon(mid) === next) high = mid
+      if ((elevation(mid) >= 0) === rising) high = mid
       else low = mid
     }
-    if (calendar.format(high) !== today) continue
-    if (next) rise = clock.format(high)
+    if (calendar.format(high) !== today) return
+    if (rising) rise = clock.format(high)
     else set = clock.format(high)
+  }
+
+  // A very short polar day or night can fit between samples. Refine the
+  // turning point only when the three samples around it agree in sign.
+  function checkTurn(low: number, high: number, above: boolean) {
+    let left = low
+    let right = high
+    while (right - left > 2) {
+      const step = Math.floor((right - left) / 3)
+      if ((elevation(left + step) < elevation(right - step)) === above) right -= step
+      else left += step
+    }
+    const turn = left + 1
+    if ((elevation(turn) >= 0) !== above) {
+      crossing(low, turn, !above)
+      crossing(turn, high, above)
+    }
+  }
+
+  const minute = 60_000
+  const start = Math.floor(date.getTime() / minute) * minute - 26 * 3600000
+  let previous = elevation(start - minute)
+  let current = elevation(start)
+  for (let t = start + minute; t <= start + 52 * 3600000; t += minute) {
+    const next = elevation(t)
+    const above = current >= 0
+    if ((next >= 0) !== above) crossing(t - minute, t, !above)
+    else if ((previous >= 0) === above) {
+      const turns = above ? previous >= current && current < next : previous <= current && current > next
+      if (turns) checkTurn(t - 2 * minute, t, above)
+    }
+    previous = current
+    current = next
   }
   return { source: 'Local sun', rise, set }
 }

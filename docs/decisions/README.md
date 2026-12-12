@@ -13,3 +13,4 @@ overview to reflect the current design.
 - [002 · Lighting the river scene](002-scene-lighting.md)
 - [003 · Separate the sky clock from ambient motion](003-ambient-motion.md)
 - [004 · A native frame and a way back to the window](004-mac-window.md)
+- [005 · Refresh the scene on Mac lifecycle events](005-lifecycle.md)

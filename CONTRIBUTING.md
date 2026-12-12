@@ -54,6 +54,17 @@ from its menu bar. Confirm the scene reappears and can be dragged again.
 Use a separate test profile for location and launch-at-login checks.
 Keep real coordinates, account details and desktop contents out of captures.
 
+## Check pauses and recovery
+
+In a normal Mac build, cover part of the scene and then all of it. Check
+that a partially visible scene keeps moving and a fully covered one
+stops drawing. Reveal it and compare the time with the selected zone.
+Repeat with Reduce Motion and after sleep, including a minute boundary.
+Test repeated hiding, resizing and showing at the smallest and default
+sizes. The [desktop benchmark](docs/architecture.md#desktop-benchmark)
+measures submission work and deliberately ignores inactivity. Use the
+normal build to check the five-minute idle transition.
+
 ## Pull requests
 
 Start from `dev` and target `dev` for contributions. Use focused Conventional

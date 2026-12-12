@@ -41,6 +41,25 @@ See the decisions on [desktop rendering](decisions/001-desktop-rendering.md),
 [lighting](decisions/002-scene-lighting.md) and
 [ambient motion](decisions/003-ambient-motion.md).
 
+## Mac window
+
+The [native frame](decisions/004-mac-window.md) provides the scene's
+corners, shadow and resize handles. The main webview occupies the full
+3:2 frame. Its minimum is 240 × 160 points. The three menu presets are
+480 × 320, 336 × 224 and 240 × 160. Within 24 points of both adjacent
+edges on drag release, the window settles 16 points inside the visible
+work area. AppKit restores saved frames. Display and resize notifications
+trigger a new fit. The existing native status check also catches changes
+to available space, such as moving the Dock.
+
+The menu manages recovery independently of the scene. Native code applies
+mouse pass-through only after menu setup succeeds and keeps that choice in
+a separate local store. The scene can change its own opacity. It cannot
+turn on click-through. Settings reads the actual mode on open and after
+menu recovery. Old preference files default to full opacity. Menu recovery
+restores input before saving the change, so a write failure leaves the
+scene usable for the current session.
+
 ## Desktop benchmark
 
 On macOS, close other Welkin instances and run the opt-in release build.

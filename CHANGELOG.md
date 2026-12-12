@@ -22,3 +22,5 @@
 - Reuse lighting values between motion frames. Refresh the scene when
   macOS reports a visibility change, wake, clock adjustment or time zone
   change, including when motion is paused.
+- Added a [local Mac packaging guide](docs/releasing.md) and a script to
+  build a test app, disk image and SHA-256 checksums from a clean snapshot.

@@ -10,10 +10,21 @@ The idea is simple. Even when you're hours into a task in a room with no
 view, a glance at the corner of your screen should tell you how the light
 outside has changed.
 
+| Dawn · 06:08 | Noon · 12:00 | Evening · 17:45 | Night · 23:59 |
+| --- | --- | --- | --- |
+| ![A pale sunrise behind the hills](docs/images/window-dawn.png) | ![Blue sky and light on the open notebook](docs/images/window-noon.png) | ![Pink sunset over the bridge](docs/images/window-evening.png) | ![Moonlight and a pool of lamplight on the desk](docs/images/window-night.png) |
+
+These [browser captures](docs/artwork.md) show the illustration at the
+smallest window size, 240 × 160 points.
+
+**In development.** Welkin targets Apple silicon Macs running macOS 13.3
+or later. Local testing has been on macOS 27.2.1. Earlier versions,
+Intel Macs, Windows and Linux are unverified. There is no public download.
+
 ## Using the window
 
-Welkin targets Apple Silicon Macs with macOS 13.3 or later. Hover over the
-scene or focus its controls to see the clock and Settings. Closing the
+Hover over the scene or focus its controls to see the clock and Settings.
+The clock can also stay visible or hidden. Closing the
 scene hides it. Use the sunrise icon in the menu bar to show it again,
 open Settings or quit. If the menu cannot load, click-through stays off.
 Use the Dock icon to bring back the window.
@@ -45,34 +56,40 @@ manually for local sun and moon positions. Coordinates are rounded to two
 decimals and stored on this Mac when you save. Refresh them after travel. Choose
 **Clear coordinates** and save to remove them.
 The sky calculation works offline. The optional device fix depends on macOS
-Location Services.
+Location Services. If you decline access, the manual controls still work.
 
 You can set both sunrise and sunset to override solar timing, including
-daylight through midnight. The clock follows your chosen time zone.
+daylight through midnight. Leave the time zone blank to follow your Mac
+or choose a fixed zone for the clock and daylight hours. Changing zones
+doesn't update coordinates.
 The moon phase follows the date. Without coordinates, its path is approximate.
 
 Clouds drift slowly, sunlight shimmers on the river and groups of windows
-light up as evening falls. Turn on **Reduce Motion** in macOS to stop the
-decorative movement. The clock and daylight still update each minute.
+light up as evening falls. If WebGL 2 is unavailable, the window shows a
+still sunset and the clock keeps updating.
+
+The Mac app saves your choices under
+`~/Library/Application Support/app.welkin.desktop/`. The files can contain
+your location. Keep them private. See the [installation guide](docs/releasing.md)
+for startup, backups and removal.
 
 ## Run the prototype
 
-Use Node.js, pnpm 11 and, for the desktop app, Rust 1.94+ and Xcode
-with first-launch setup completed. The first build downloads dependencies.
+The local build used Node.js 26 and pnpm 11.2.2. The desktop app also
+needs Rust 1.94+ and Xcode with first-launch setup completed. The first
+build downloads dependencies.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-For a standalone local build on macOS, run these commands. The ad hoc
-signature is for local testing only. Use the bundled app for location
-access and login startup. Keep the app at a stable path before enabling
-login startup.
+For a standalone app and disk image, use the
+[local packaging guide](docs/releasing.md). It requires a clean Git checkout, Python 3.11+
+and an Apple silicon Mac. The package is for testing on your Mac only.
 
 ```sh
-APPLE_SIGNING_IDENTITY=- pnpm tauri build --bundles app
-open src-tauri/target/release/bundle/macos/Welkin.app
+python3 scripts/package_macos.py
 ```
 
 For the browser preview, run `pnpm dev` on its own and open
@@ -92,5 +109,5 @@ Desktop builds omit these preview controls.
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) and [agent instructions](AGENTS.md)
 
-The planned code license is MIT. Artwork licensing will be addressed
-separately before public release.
+The proposed code license is MIT. Both the code license and separate
+artwork terms are pending.

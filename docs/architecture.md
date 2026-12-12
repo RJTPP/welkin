@@ -5,6 +5,10 @@ material map feed a single full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
 recreates GPU resources. The sunset painting is the fallback without WebGL.
 
+The [local Mac package](releasing.md) builds the app and its frontend from
+the same committed source. The [packaging decision](decisions/006-local-packaging.md)
+explains how the test image stays separate from development builds.
+
 ## Components
 
 - **Tauri 2 and Rust** manage the window, preferences and optional device

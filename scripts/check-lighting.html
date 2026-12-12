@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>River lighting checks</title>
+<style>
+  body { color: #f2f2ed; background: #19191c; font: 1rem system-ui; margin: 2rem }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 1rem }
+  figure { margin: 0 }
+  canvas { display: block; width: 100%; margin-bottom: .5rem }
+</style>
+<h1>River lighting</h1>
+<p role="status">Running checks…</p>
+<main></main>
+
+<script type="module">
+  import { Compositor } from '../src/renderer/compositor.ts'
+  import { LOOP_SECONDS } from '../src/scene/motion.ts'
+  import { loadPaintings, materialMap } from '../src/scene/painting.ts'
+  import { skyAt } from '../src/scene/time.ts'
+  import { defaultSettings } from '../src/settings.ts'
+
+  // Use the actual WebGL pass with a fixed cloud phase. Avoid exact color
+  // goldens across GPUs. Compare patches within the same browser instead.
+  const output = document.querySelector('[role=status]')
+  const failures = []
+  const check = (ok, name) => { if (!ok) failures.push(name) }
+
+  function checkMasks() {
+    const map = materialMap()
+    const { data } = map.getContext('2d').getImageData(0, 0, map.width, map.height)
+    for (const [name, x, y, rgb] of [
+      ['sky', 510, 550, '255,0,0'], ['river', 1020, 714, '0,255,0'],
+      ['bridge pier', 1003, 692, '0,0,0'], ['roof', 575, 700, '0,0,0'],
+      ['lamp', 235, 590, '0,0,255'], ['wood', 550, 937, '0,255,255'],
+      ['ridge', 1120, 628, '0,0,0'], ['binding', 1430, 921, '0,0,255'],
+      ['cup', 460, 872, '0,0,255'], ['paper', 870, 920, '0,0,255'],
+    ]) {
+      const offset = (y * map.width + x) * 4
+      check(data.slice(offset, offset + 3).join() === rgb, name)
+    }
+    map.width = 0
+  }
+
+  function patch(gl, x, y, width, height) {
+    const data = new Uint8Array(width * height * 4)
+    gl.readPixels(x, gl.drawingBufferHeight - y - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data)
+    const sum = [0, 0, 0]
+    for (let i = 0; i < data.length; i += 4) {
+      for (let c = 0; c < 3; c++) sum[c] += data[i + c]
+    }
+    return sum.map(value => value / (width * height))
+  }
+
+  function checkMotion(renderer, gl, settings) {
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
+    // Reuse each sky sample as motion advances, just like the live window.
+    const skies = new Map()
+    function frame(time, seconds, date = '2026-06-29') {
+      const instant = date + 'T' + time + ':00Z'
+      if (!skies.has(instant)) skies.set(instant, skyAt(new Date(instant), settings))
+      renderer.draw(skies.get(instant), seconds)
+      const pixels = new Uint8Array(width * height * 4)
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      check(gl.getError() === gl.NO_ERROR, time + ' motion readback')
+      return pixels
+    }
+
+    // Sample in the same top-left coordinates as the visible canvases.
+    const index = (x, y) => 4 * ((height - 1 - y) * width + x)
+    for (const time of ['12:00', '17:45']) {
+      const start = frame(time, 0)
+      const moved = frame(time, 105)
+      function changes(x, y, w, h) {
+        let count = 0
+        for (let row = y; row < y + h; row++) {
+          for (let col = x; col < x + w; col++) {
+            const i = index(col, row)
+            if (start[i] !== moved[i] || start[i + 1] !== moved[i + 1] || start[i + 2] !== moved[i + 2]) count++
+          }
+        }
+        return count
+      }
+      check(changes(20, 25, 350, 115) > 100, time + ' cloud drift')
+      check(changes(294, 221, 42, 9) > 15, time + ' water glints')
+      for (const [name, x, y, w, h] of [
+        ['lamp', 68, 179, 16, 14], ['roofs and windows', 105, 205, 144, 40],
+        ['desk', 15, 266, 450, 47], ['riverbank', 279, 246, 115, 7],
+        ['bridge pier', 313, 214, 1, 5],
+      ]) check(!changes(x, y, w, h), time + ' stationary ' + name)
+      // Byte comparisons are only between identical inputs on the same GPU.
+      const frameEnd = frame(time, LOOP_SECONDS)
+      check(start.every((v, i) => v === frameEnd[i]), time + ' seamless cycle')
+      frame('00:00', 31, '2026-12-21')
+      const rewound = frame(time, 105)
+      check(moved.every((v, i) => v === rewound[i]), time + ' repeatable after rewind')
+    }
+
+    // Comparing 0 to 600 alone cannot catch a non-periodic shader term.
+    // Compare the last quarter-second with its neighbours in each region.
+    for (const [time, firstRow, lastRow] of [
+      ['12:00', 20, 170], ['17:45', 219, 241], ['23:59', 20, 170],
+    ]) {
+      const strip = seconds => frame(time, seconds).subarray(index(0, lastRow), index(0, firstRow))
+      const distance = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0)
+      const before = strip(LOOP_SECONDS - .5)
+      const last = strip(LOOP_SECONDS - .25)
+      const start = strip(0)
+      const after = strip(.25)
+      const typical = Math.max(distance(before, last), distance(start, after))
+      check(typical > 0 && distance(last, start) < 1.5 * typical, time + ' smooth wrap')
+    }
+
+    // Find panes by their evening color, independent of their hashed schedule.
+    // At mid-transition some should be almost lit and others still almost dark.
+    const off = frame('17:30', 0)
+    const middle = frame('17:54', 0)
+    const on = frame('18:20', 0)
+    const replay = frame('17:54', 105)
+    let early = 0, late = 0, unstable = 0
+    for (let y = 204; y < 249; y++) {
+      for (let x = 103; x < 256; x++) {
+        const i = index(x, y)
+        if (on[i] < 165 || on[i] - on[i + 2] < 55 || on[i] - off[i] < 60) continue
+        const progress = (middle[i] - off[i]) / (on[i] - off[i])
+        if (progress > .85) early++
+        if (progress < .15) late++
+        if (middle[i] !== replay[i]) unstable++
+      }
+    }
+    check(early > 0 && late > 0, 'staggered city lights')
+    check(unstable === 0, 'city schedule independent of motion phase')
+  }
+
+  async function run() {
+    checkMasks()
+    const canvas = document.createElement('canvas')
+    canvas.width = 480
+    canvas.height = 320
+    const renderer = new Compositor(canvas, await loadPaintings())
+    const gl = canvas.getContext('webgl2')
+    const settings = { ...defaultSettings, timeZone: 'UTC' }
+    const samples = {}
+    try {
+      for (const time of ['05:45', '06:15', '12:00', '17:45', '18:25', '23:59']) {
+        const date = new Date('2026-06-29T' + time + ':00Z')
+        renderer.draw(skyAt(date, settings), 0)
+        samples[time] = {
+          sky: patch(gl, 215, 40, 48, 24),
+          river: patch(gl, 314, 220, 10, 10),
+          ridge: patch(gl, 350, 196, 2, 1),
+          horizon: patch(gl, 350, 186, 2, 1),
+          adjacent: patch(gl, 297, 220, 10, 10),
+          panes: patch(gl, 105, 236, 9, 5),
+        }
+        check(gl.getError() === gl.NO_ERROR, time + ' draw')
+        const view = document.createElement('canvas')
+        view.width = canvas.width
+        view.height = canvas.height
+        view.getContext('2d').drawImage(canvas, 0, 0)
+        const figure = document.createElement('figure')
+        const label = document.createElement('figcaption')
+        label.textContent = time + ' UTC'
+        figure.append(view, label)
+        document.querySelector('main').append(figure)
+      }
+      // At a northern summer sunset the sun is well left of the baked
+      // reflection. Compare the reflected light with the previous location.
+      const summer = skyAt(new Date('2026-06-21T20:00:00Z'), {
+        ...settings, latitude: 50, longitude: 0,
+      })
+      renderer.draw(summer, 0)
+      const moving = patch(gl, Math.round(summer.sunX * canvas.width) - 2, 221, 4, 4)
+      const fixed = patch(gl, 316, 221, 4, 4)
+      check(moving[0] > fixed[0] + 25, 'summer reflection follows sun')
+      // Resizing the buffer must refresh the viewport even with an unchanged sky.
+      for (const [width, height] of [[240, 160], [480, 320]]) {
+        canvas.width = width
+        canvas.height = height
+        renderer.draw(summer, 0)
+        check(gl.getParameter(gl.VIEWPORT).join() === [0, 0, width, height].join(), width + ' viewport')
+      }
+      const restored = patch(gl, Math.round(summer.sunX * canvas.width) - 2, 221, 4, 4)
+      check(restored.every((value, i) => value === moving[i]), 'same reflection after resize')
+      checkMotion(renderer, gl, settings)
+    } finally {
+      renderer.dispose()
+    }
+
+    const dawn = samples['06:15'], noon = samples['12:00'], dusk = samples['17:45']
+    const warmth = rgb => rgb[0] - rgb[2]
+    const blue = samples['18:25']
+    check(blue.ridge[0] < blue.horizon[0] * .65, 'ridge occludes sky')
+    check(warmth(dusk.river) > warmth(dawn.river) + 35, 'evening reflection')
+    check(Math.abs(noon.river[1] - noon.adjacent[1]) < 24, 'noon reflection stripe')
+    check(warmth(samples['23:59'].panes) > warmth(noon.panes) + 20, 'window light')
+    check(noon.sky[2] > samples['23:59'].sky[2] + 70, 'day and night exposure')
+    output.textContent = failures.length ? 'Failed — ' + failures.join(', ') : 'All lighting checks passed'
+  }
+
+  run().catch(error => {
+    output.textContent = 'Could not finish — ' + error.message
+    throw error
+  })
+</script>
+</html>

@@ -66,7 +66,8 @@ export class Compositor {
     try {
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
-        'sun', 'moon', 'phase', 'altitude', 'seconds', 'master', 'daylight', 'regions')
+        'sun', 'moon', 'phase', 'altitude', 'seconds', 'day', 'night', 'morning', 'lamps',
+        'master', 'daylight', 'regions')
       let bytes = 0
       const upload = (source: HTMLImageElement | HTMLCanvasElement, name: 'master' | 'daylight' | 'regions') => {
         const texture = gl.createTexture()
@@ -102,6 +103,10 @@ export class Compositor {
     gl.uniform2f(locations.sun, frame.sunX, frame.sunY)
     gl.uniform2f(locations.moon, frame.moonX, frame.moonY)
     gl.uniform1f(locations.altitude, frame.elevation)
+    gl.uniform1f(locations.day, frame.day)
+    gl.uniform1f(locations.night, frame.night)
+    gl.uniform1f(locations.morning, frame.morning)
+    gl.uniform1f(locations.lamps, frame.lamps)
     gl.uniform1f(locations.phase, frame.phase)
     gl.uniform1f(locations.seconds, frame.seconds)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

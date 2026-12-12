@@ -11,6 +11,14 @@ uniform vec2 moon;
 uniform float phase;
 uniform float altitude;
 uniform float seconds;
+uniform float day;
+uniform float night;
+uniform float morning;
+uniform float lamps;
+
+const vec2 aspect = vec2(1.5, 1.);
+const vec2 size = vec2(1536., 1024.);
+const vec2 paintedSun = vec2(1017.5, 587.5) / size;
 
 float hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
@@ -33,99 +41,181 @@ float disc(float d, float radius) {
     return 1. - smoothstep(radius - aa, radius + aa, d);
 }
 
-vec3 skyLight(vec3 base, float noon, float night) {
-    // Replace the small painted disc with nearby sky so there is only one sun.
-    float original = length((uv - vec2(.6624, .573)) * vec2(1.5, 1.));
-    base = mix(base, texture(master, uv - vec2(.022, 0.)).rgb,
-               1. - smoothstep(.014, .021, original));
-    // Two speeds at different depths, with room for motion beyond the aperture.
+// Both cloud samples stay inside the painted sky, including the motion margins.
+// The second pass picks up only the brightest brush tips.
+vec3 blueSky() {
     float travel = sin(seconds * .012);
-    vec2 cloudUV = vec2(.08 + uv.x * .84, uv.y * 1.47);
+    vec2 cloudUV = vec2(.08 + uv.x * .84, uv.y * 1.43);
     vec3 clouds = texture(daylight, cloudUV + vec2(.068 * travel, 0.)).rgb;
-    vec3 wisps = texture(daylight, cloudUV + vec2(.036 * travel + .16, .12)).rgb;
-    float vapor = smoothstep(.48, .96, wisps.r);
-    vec3 daySky = mix(clouds, wisps, vapor * .19);
-    float morning = 1. - smoothstep(.35,.65,sun.x);
-    float bakedGlow = exp(-length((uv - vec2(.66,.573)) * vec2(8.,18.)));
-    vec3 sunset = base + vec3(.045, .02, .005) * vapor;
-    sunset -= morning * bakedGlow * vec3(.32,.15,.015);
-    sunset += morning * vec3(.26,.09,.01) * exp(-length((uv - sun) * vec2(6.,14.)));
-    // Twilight turns from warm coral to cobalt before the stars come out.
-    float blueHour = smoothstep(0., 1., 1. - abs(altitude + 5.) / 6.);
-    vec3 evening = mix(sunset, sunset * vec3(.45,.52,.90) + vec3(.01,.02,.10), blueHour);
-    vec3 sky = mix(evening, daySky, noon);
-    vec3 midnight = vec3(.012,.024,.078) + base * vec3(.085,.14,.28)
-                  + vec3(.05,.042,.095) * smoothstep(.14,.62,uv.y);
-    sky = mix(sky, midnight, night);
-    sky += starField(uv) * night * (1. - smoothstep(.36, .59, uv.y)) * vec3(.89,.93,1.);
+    vec2 wispsUV = vec2(.19 + uv.x * .76 + .036 * travel, .09 + uv.y * 1.36);
+    vec3 wisps = texture(daylight, wispsUV).rgb;
+    return mix(clouds, wisps, smoothstep(.48, .96, wisps.r) * .19);
+}
 
-    vec2 scale = vec2(1.5, 1.);
-    float d = length((uv - sun) * scale);
-    float direct = smoothstep(-2., .5, altitude);
-    vec3 sunlight = mix(vec3(1.,.91,.74), vec3(1.,1.,.96), noon);
-    sky += sunlight * direct * (.32 * exp(-30. * d) + .085 * exp(-7. * d));
+// Keep the brushwork, but lift the disc and its hot spot out of the paint.
+// At the original sunset position this returns the full painted color.
+vec3 cleanSky(vec3 ink) {
+    float oldDisc = length((uv - paintedSun) * aspect);
+    vec3 neighbor = texture(master, uv - vec2(.022, .002)).rgb;
+    return mix(neighbor, ink, smoothstep(.014, .020, oldDisc));
+}
+
+vec3 horizon(vec3 base) {
+    float hot = exp(-length((uv - paintedSun) * vec2(10., 17.)));
+    float rim = smoothstep(.12, .61, uv.y);
+    float facing = exp(-pow(abs(uv.x - sun.x) * 3.7, 2.));
+    float alignment = 1. - smoothstep(.0, .13, abs(sun.x - paintedSun.x));
+    vec3 evening = base - (1. - alignment) * hot * vec3(.25,.058,-.07);
+
+    // Pale mint above a band of rose and apricot. Blue pigment carries cloud
+    // detail even where the sun baked warm color into the original horizon.
+    float tone = dot(base, vec3(.22,.53,.25));
+    vec3 dawn = mix(vec3(.21,.51,.79), vec3(.83,.72,.85), rim);
+    dawn += 1.10 * (tone - mix(.46,.62,rim) - .056 * hot);
+    dawn += vec3(.18,.06,-.05) * max(0., base.r - base.g);
+    dawn += vec3(.16,.10,-.085) * facing * rim;
+    vec3 sky = mix(evening, dawn, morning);
+    float twilight = 1. - smoothstep(-6., 1., altitude);
+    vec3 blueHour = vec3(.016,.068,.27) + (tone - .035 * hot) * vec3(.38,.50,.78)
+                  + rim * facing * vec3(.57,.19,.015);
+    return mix(sky, blueHour, twilight);
+}
+
+vec3 skyLight(vec3 ink) {
+    vec3 sky = mix(horizon(ink), blueSky(), day);
+    vec3 dark = vec3(.017,.030,.097) + ink.b * vec3(.045,.065,.139)
+              + vec3(.064,.067,.11) * smoothstep(.21,.64,uv.y);
+    sky = mix(sky, dark, night);
+    sky += starField(uv) * night * (1. - smoothstep(.48, .61, uv.y));
+
+    float d = length((uv - sun) * aspect);
+    float direct = smoothstep(-1.7,.3, altitude);
+    vec3 sunlight = mix(vec3(1.,.91,.74), vec3(1.,1.,.96), day);
+    sky += sunlight * direct * (.29 * exp(-30. * d) + .074 * exp(-7. * d));
     sky = mix(sky, sunlight, disc(d, .013) * direct);
 
-    // The lighting vector sweeps across the lunar sphere once per lunation.
-    vec2 p = (uv - moon) * scale / .022;
-    vec3 normal = vec3(p.x, -p.y, sqrt(max(0., 1. - dot(p, p))));
+    vec2 p = (uv - moon) * aspect / .022;
+    vec3 normal = vec3(p, sqrt(max(0., 1. - dot(p, p))));
     float angle = phase * 6.2831853;
-    float illuminated = smoothstep(-.045, .045, dot(normal, vec3(sin(angle), 0., -cos(angle))));
-    float visible = (1. - smoothstep(.555, .61, moon.y)) * (1. - .85 * noon);
+    float lit = smoothstep(-.045,.045, dot(normal, vec3(sin(angle), 0., -cos(angle))));
+    float visible = (1. - smoothstep(.555, .61, moon.y)) * (1. - .85 * day);
     vec3 lunar = vec3(.96,.96,.91) * (.91 + .09 * normal.z);
-    return mix(sky, lunar, visible * illuminated * disc(length(p) * .022, .022));
+    return mix(sky, lunar, visible * lit * disc(length(p) * .022, .022));
+}
+
+// Keep high-frequency ripples while removing the broad painted shaft.
+// Only recover the original orange glints when the actual sun lines up.
+vec3 river(vec3 ink) {
+    float alignment = 1. - smoothstep(.005,.09,abs(sun.x - paintedSun.x));
+    // In the brightest glints the red channel clips. Compress the glints
+    // toward the surrounding water value while keeping their small ripples.
+    float glints = smoothstep(-.065,.21,ink.r - ink.b);
+    float ripple = mix(dot(ink, vec3(.20,.17,.63)), .66 + .105 * (ink.g - .68), glints);
+    vec3 water = mix(vec3(.37,.40,.65), vec3(.49,.68,.86), day)
+               + (ripple - .665) * 1.23;
+    water += vec3(.22,.14,.11) * (1. - day);
+    float dusk = (1. - day) * (1. - morning) * smoothstep(-6.,.5,altitude);
+    water = mix(water, ink, dusk * alignment);
+    float reach = exp(-abs(uv.x - sun.x) * 49.);
+    water += reach * smoothstep(-2.,1.,altitude) * (.50 + ripple) *
+             mix(vec3(.17,.11,.046),vec3(.055,.047,.03),day);
+    float dim = 1. - smoothstep(-12.,2.,altitude);
+    return water * mix(vec3(1.),vec3(.16,.22,.39),dim);
+}
+
+vec3 skyline(vec3 ink) {
+    // Isolate warm windows before lighting the walls. Distant hills fade
+    // into cool air, while nearer rooftops keep dark ink outlines.
+    float panes = smoothstep(.32,.63,ink.r) * smoothstep(-.08,.13,ink.r - ink.b);
+    float distanceHaze = 1. - smoothstep(.597,.731,uv.y);
+    vec3 city = mix(ink, vec3(.25,.31,.44) + .13 * ink.g, panes);
+    vec3 sunny = city * vec3(1.15,1.18,1.08) + vec3(.064,.08,.064);
+    sunny += distanceHaze * vec3(.094,.126,.11);
+    vec3 morningFog = vec3(.12,.12,.094) * morning * (1. - night) * (.35 + distanceHaze);
+    city = mix(city + morningFog, sunny, day);
+    city *= mix(vec3(1.), vec3(.315,.385,.595), lamps);
+    city *= 1. - night * .25;
+    float lit = sqrt(lamps) * smoothstep(.606,.638,uv.y);
+    // Light on the bridge and far bank is reflected sun, not window light.
+    float bridge = (1. - smoothstep(.032,.066, abs(uv.x - paintedSun.x)))
+                 * smoothstep(.631,.64,uv.y) * (1. - smoothstep(.689,.704,uv.y));
+    return mix(city, ink * vec3(1.14,1.02,.91), panes * lit * (1. - bridge));
+}
+
+// Project the cup onto the bare wood away from the sun. At high noon
+// the long diagonal collapses to a short contact shadow under its foot.
+float cupShadow(vec2 point) {
+    vec2 delta = point - vec2(472.,908.);
+    vec2 axis = vec2((.5 - sun.x) * 730., 29. - day * 16.);
+    vec2 scale = vec2(.021,.081);
+    float t = clamp(dot(delta * scale,axis * scale) / dot(axis * scale,axis * scale),0.,1.);
+    float d = length((delta - t * axis) * scale);
+    return 1. - smoothstep(.81,1.09 + t * .13,d);
+}
+
+vec3 interior(vec3 ink, float wood) {
+    vec2 p = uv * size;
+    float warm = smoothstep(.02,.44,ink.r - ink.b);
+    vec3 neutral = mix(ink, ink.g * vec3(1.06,1.,.98), warm * .81);
+    // The blue channel preserves grain under the copper light on the desk.
+    float relief = ink.g - .5 * (textureOffset(master,uv,ivec2(0,-4)).g
+                                      + textureOffset(master,uv,ivec2(0,4)).g);
+    vec3 grain = vec3(.32,.205,.148) + (ink.b - .24) * .5 + (ink.g - .26) * .21
+               + .44 * clamp(relief,-.10,.10);
+    neutral = mix(neutral,grain,wood * .85);
+
+    float side = (sun.x - .5) / .165;
+    float band = uv.y - .89 + side * (uv.x - .37) * .23 + .035 * relief;
+    float beam = 1. - smoothstep(.031,.063,abs(band));
+    beam += .37 * (1. - smoothstep(.003,.011,abs(band - .073)));
+    beam *= 1. + clamp(relief * 2.,-.26,.26);
+    float evening = (1. - morning) * (1. - day) * smoothstep(-3.,1.,altitude);
+    // Recover the original streaks of paint at dusk, except for the
+    // painted shadow. The moving shadow is projected separately.
+    float trail = smoothstep(.31,.336,uv.x) * (1. - smoothstep(.38,.414,uv.x))
+                * (1. - smoothstep(.012,.028,abs(uv.y - .892)));
+    neutral = mix(neutral,ink,wood * evening * (1. - trail) * .82);
+    float visible = smoothstep(-3.,3.,altitude);
+    float shadow = cupShadow(p) * wood;
+    vec3 light = mix(vec3(.98,.50,.21),vec3(1.,.81,.61),morning);
+    vec3 room = neutral * mix(vec3(.78,.85,1.),vec3(1.22,1.24,1.24),day);
+    room = mix(room,ink,visible * evening * (1. - wood) * .89);
+    float shaft = mix(.045 + .16 * neutral.r, .38 - .19 * evening, wood);
+    room += visible * light * beam * (1. - day) * shaft;
+    room *= 1. - visible * shadow * .51;
+    room += day * (.029 + wood * .058);
+    room *= mix(vec3(1.), vec3(.27,.34,.51), lamps);
+
+    vec2 local = p - vec2(253.,625.);
+    float opening = length(vec2(local.x / 66.,(local.y + .313 * local.x) / 17.));
+    float bulb = (1. - smoothstep(.87,1.10,opening)) * smoothstep(.34,.82,ink.r);
+    float pool = 1. - smoothstep(.06,.355,length((uv - vec2(.159,.824)) * aspect));
+    float bounce = pool * smoothstep(.638,.811,uv.y);
+    room += lamps * bounce * (ink * vec3(.81,.56,.32) + vec3(.083,.045,.018));
+    room += lamps * vec3(.23,.112,.041) * exp(-length(local * vec2(.013,.041)));
+    return mix(room,ink * mix(vec3(.66,.74,.80),vec3(1.),sqrt(lamps)),bulb);
 }
 
 void main() {
     vec3 ink = texture(master, uv).rgb;
     vec3 mask = texture(regions, uv).rgb;
-    float night = 1. - smoothstep(-15., -2., altitude);
-    float noon = smoothstep(3., 24., altitude);
-    float twilight = 1. - smoothstep(-6., 1., altitude);
-    float dusk = 1. - max(noon, twilight);
-
-    // Exclude the vine, its stems and the lamp from the open sky. Their
-    // dark ink and leaf green contrast with the blue and pink background.
-    float plantZone = step(.81, uv.x) * (1. - step(.51, uv.y));
-    float foliage = max(1. - smoothstep(.23, .46, ink.b),
-                        smoothstep(-.055, .045, ink.g - ink.b));
-    float skyMask = mask.r * (1. - plantZone * foliage);
-    vec3 sky = skyLight(ink, noon, night);
-
-    float room = max(smoothstep(.788,.81,uv.y), 1. - smoothstep(.012,.018,min(uv.x,1.-uv.x)));
-    room = max(room, 1. - smoothstep(.012, .018, uv.y));
-    room = max(room, plantZone * foliage);
-    float desk = smoothstep(.801,.846,uv.y);
-    float lamp = (1. - smoothstep(.051, .10, length((uv - vec2(.165,.605))*vec2(1.5,1.))))
-               * smoothstep(.41, .87, ink.r);
-    float water = mask.g;
-    float span = smoothstep(.12,.16,uv.x) * (1. - smoothstep(.83,.86,uv.x));
-    float bank = 1. - (1. - smoothstep(.038,.064,abs(uv.x - .66))) * step(.67, uv.y);
-    float city = span * bank * (1. - water) * smoothstep(.6, .65, uv.y)
-               * (1. - smoothstep(.775, .787, uv.y));
-    float windows = city * smoothstep(.42, .76, ink.r) * smoothstep(.05, .22, ink.r - ink.b);
-    // Neutralize baked-in warm highlights by day and retain their texture.
-    float warmth = smoothstep(.04,.36,ink.r - ink.b);
-    vec3 neutral = mix(ink, ink.ggg * vec3(1.02,1.,1.08), warmth * .76);
-    float streak = exp(-abs(uv.x - .66) * 34.) * water;
-    neutral = mix(neutral, ink.b * vec3(.62,.82,1.), streak);
-    vec3 midday = neutral * vec3(1.18,1.19,1.06) + vec3(.021,.026,.036);
-    midday += city * vec3(.085,.09,.08) - windows * vec3(.36,.32,.24);
-    midday += room * vec3(.04,.032,.015);
-    vec3 shade = mix(vec3(.32,.37,.55), vec3(.17,.23,.41), night);
-    vec3 afterDark = neutral * shade;
-    float leaf = (1. - smoothstep(.095,.15,uv.x)) * smoothstep(.55,.70,uv.y);
-    float pool = mask.b * max(desk,leaf);
-    afterDark += pool * (ink * vec3(.80,.52,.22) + vec3(.065,.022,.004));
-    afterDark += mask.b * warmth * vec3(.16,.09,.035);
-    afterDark += windows * vec3(.84,.57,.28) * (.80 + .20 * hash(floor(uv * vec2(152.,92.))));
-    vec3 paint = mix(mix(ink, midday, noon), afterDark, twilight);
-    // A traveling reflection and a falloff on the wood link the layers.
-    float reflection = exp(-abs(uv.x - sun.x) * 38.) * water;
-    paint = mix(paint, neutral, dusk * streak * (1. - smoothstep(.32,.6,sun.x)));
-    paint += reflection * vec3(.17,.118,.056) * (dusk + noon * .55);
-    paint += desk * dusk * vec3(.086,.042,.016) * (1. - abs(uv.x - sun.x));
-    paint = mix(paint, ink, lamp * .95);
-    paint += twilight * vec3(.19,.11,.04) * exp(-length((uv - vec2(.158,.61))*vec2(31.,24.)));
-    color = vec4(mix(paint, sky, skyMask), 1.);
+    // Fine leaves and stems use the original pigment as a matte. Keep the
+    // test local so that violet clouds elsewhere never turn into foliage.
+    float vine = step(mix(.816,.906,smoothstep(.16,.20,uv.y)),uv.x) * (1. - step(.565,uv.y));
+    float foliage = max(1. - smoothstep(.24,.43,ink.b), smoothstep(.105,.17,ink.g - ink.b));
+    float leaves = vine * foliage;
+    float plant = (1. - step(.155,uv.x)) * step(.544,uv.y) *
+                  max(1. - smoothstep(.19,.34,ink.b),smoothstep(-.023,.025,ink.g - ink.b));
+    float room = max(mask.b,max(leaves,plant));
+    float wood = step(.8,uv.y) * mask.g;
+    float water = mask.g - wood;
+    vec3 outside = mix(skyline(ink),river(ink),water);
+    // Recover tiny slivers of sky where the irregular mountain ridge
+    // exceeds the traced path. This also prevents bright pink edges at night.
+    float edge = smoothstep(.54,.58,uv.y) * (1. - smoothstep(.617,.636,uv.y));
+    float sky = max(mask.r,edge * smoothstep(.47,.65,ink.r) * smoothstep(.22,.39,ink.b));
+    // Let the dark roofs occlude sky along the traced contour.
+    sky *= 1. - edge * (1. - smoothstep(.31,.48,ink.r)) * smoothstep(.46,.61,uv.x);
+    outside = mix(outside,skyLight(cleanSky(ink)),sky);
+    color = vec4(mix(outside,interior(ink,wood),room),1.);
 }

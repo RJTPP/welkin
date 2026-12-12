@@ -1,4 +1,4 @@
-import { isTauri } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { emit } from '@tauri-apps/api/event'
 import { LazyStore } from '@tauri-apps/plugin-store'
 
@@ -87,11 +87,11 @@ const store = new LazyStore('settings.json', { autoSave: false, defaults: {} })
 const previewKey = 'welkin.preferences'
 
 export class NewerSettings extends Error {
-  constructor() { super('These settings require a newer version of Welkin. Your data is unchanged.') }
+  constructor() { super('These settings are unreadable or need a newer version of Welkin. Your data is unchanged.') }
 }
 
 async function checkFormat() {
-  if (isTauri() && (await store.get('schemaVersion') != null || await store.get('version') != null)) {
+  if (isTauri() && !(await invoke<boolean>('preferences_supported'))) {
     throw new NewerSettings()
   }
 }
@@ -126,7 +126,11 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
       return 'refresh-needed'
     }
   } else {
-    await readSettings()
+    try {
+      await readSettings()
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+    }
     localStorage.setItem(previewKey, JSON.stringify(value))
   }
   return 'saved'

@@ -4326,17 +4326,21 @@ name = "welkin"
 version = "0.1.0-beta.1"
 dependencies = [
  "cc",
+ "flate2",
  "objc2-app-kit",
  "objc2-foundation",
+ "plist",
  "reqwest",
  "semver",
  "serde_json",
+ "tar",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-store",
  "tauri-plugin-updater",
+ "tempfile",
 ]
 
 [[package]]

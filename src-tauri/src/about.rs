@@ -2,7 +2,7 @@ use semver::Version;
 
 #[cfg(any(test, feature = "update-rehearsal"))]
 pub fn eligible(current: &Version, next: &Version) -> bool {
-    next > current && (!current.pre.is_empty() || next.pre.is_empty())
+    next.cmp_precedence(current).is_gt() && (!current.pre.is_empty() || next.pre.is_empty())
 }
 
 pub fn version() -> Version {
@@ -15,10 +15,13 @@ pub fn version() -> Version {
 #[tauri::command]
 pub fn about(app: tauri::AppHandle) -> (String, String, bool) {
     let version = &app.package_info().version;
-    let build = version
-        .pre
-        .as_str()
-        .strip_prefix("beta.")
+    let build = app
+        .config()
+        .bundle
+        .macos
+        .bundle_version
+        .as_deref()
+        .or_else(|| version.pre.as_str().strip_prefix("beta."))
         .unwrap_or("local");
     #[cfg(feature = "update-rehearsal")]
     let enabled = crate::updates::enabled(&app);
@@ -48,6 +51,7 @@ mod tests {
         let accepts = |from: &str, to: &str| eligible(&from.parse().unwrap(), &to.parse().unwrap());
         assert!(accepts("0.1.0-beta.2", "0.1.0-beta.10"));
         assert!(accepts("0.1.0-beta.2", "0.1.0"));
+        assert!(!accepts("0.1.0+1", "0.1.0+2"));
         assert!(!accepts("0.1.0", "0.2.0-beta.1"));
         assert!(!accepts("0.1.0-beta.2", "0.1.0-beta.2"));
         assert!(!accepts("0.1.0-beta.2", "0.1.0-beta.1"));

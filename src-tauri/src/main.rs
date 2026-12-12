@@ -10,6 +10,7 @@ mod interaction;
 mod location;
 #[cfg(target_os = "macos")]
 mod placement;
+mod preferences;
 mod shortcuts;
 mod tray;
 #[cfg(feature = "update-rehearsal")]
@@ -126,6 +127,7 @@ fn main() {
     builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            preferences::preferences_supported,
             about::about,
             about::open_releases,
             #[cfg(feature = "update-rehearsal")]

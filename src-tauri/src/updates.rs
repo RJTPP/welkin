@@ -145,6 +145,12 @@ pub async fn download_update(
     };
     let (offer, result) = rx.recv().await.ok_or(CANCELLED)?;
     let archive = result.map_err(|_| "Download or signature verification failed. Check again.")?;
+    validate_bundle(
+        &archive,
+        &window.app_handle().config().identifier,
+        &offer.version,
+    )
+    .ok_or("Invalid application bundle.")?;
     let mut state = SESSION.lock().unwrap();
     if state.serial != serial {
         return Err(CANCELLED.into());
@@ -177,4 +183,61 @@ pub async fn install_update(window: WebviewWindow) -> Result<(), String> {
         .map_err(|_| "Could not install the update. Try a manual download.")?;
     crate::QUITTING.store(true, std::sync::atomic::Ordering::Relaxed);
     window.app_handle().restart()
+}
+
+// An archive signature binds bytes and version. Inspect the signed bundle
+// too, before allowing the updater to exchange it with the installed app.
+fn validate_bundle(bytes: &[u8], identifier: &str, version: &str) -> Option<()> {
+    use std::{io::Read, path::Component};
+    let version = semver::Version::parse(version).ok()?;
+    let expected = format!("{}.{}.{}", version.major, version.minor, version.patch);
+    let temp = tempfile::tempdir().ok()?;
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
+    for entry in archive.entries().ok()? {
+        let mut entry = entry.ok()?;
+        let path = entry.path().ok()?;
+        let ty = entry.header().entry_type();
+        if !path.starts_with("Welkin.app")
+            || path
+                .components()
+                .any(|c| !matches!(c, Component::Normal(_)))
+            || !(ty.is_file() || ty.is_dir())
+            || !entry.unpack_in(temp.path()).ok()?
+        {
+            return None;
+        }
+    }
+    let app = temp.path().join("Welkin.app");
+    let info = plist::Value::from_file(app.join("Contents/Info.plist")).ok()?;
+    let dict = info.as_dictionary()?;
+    let read = |k: &str| dict.get(k)?.as_string();
+    if read("CFBundleIdentifier")? != identifier
+        || read("CFBundleExecutable")? != "welkin"
+        || read("CFBundleShortVersionString")? != expected
+        || version
+            .pre
+            .as_str()
+            .strip_prefix("beta.")
+            .is_some_and(|n| read("CFBundleVersion") != Some(n))
+    {
+        return None;
+    }
+    let executable = app.join("Contents/MacOS/welkin");
+    let mut header = [0; 8];
+    std::fs::File::open(executable)
+        .ok()?
+        .read_exact(&mut header)
+        .ok()?;
+    // Thin little-endian MH_MAGIC_64 and CPU_TYPE_ARM64.
+    if header != [0xcf, 0xfa, 0xed, 0xfe, 12, 0, 0, 1] {
+        return None;
+    }
+    std::process::Command::new("/usr/bin/codesign")
+        .args(["--verify", "--deep", "--strict"])
+        .arg(app)
+        .output()
+        .ok()?
+        .status
+        .success()
+        .then_some(())
 }

@@ -14,7 +14,8 @@ Keep the ordinary build manual, with a fixed releases link opened in the
 default browser on request. Compile the Tauri updater only with the
 `update-rehearsal` feature. Only a disposable install with a separate
 identifier and test key can check a fixed loopback feed. The Rust client
-disables proxies and redirects. Each download must match a signed version.
+disables proxies and redirects. Each download must match a signed version. Verify the staged app signature,
+bundle identity, version, executable and Apple silicon architecture before replacement.
 The test configuration alone permits loopback HTTP. Keep the existing
 webview capabilities and content policy.
 

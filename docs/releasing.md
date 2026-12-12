@@ -165,7 +165,7 @@ ordinary package command and every real install outside the experiment.
    archive URL and signature. Start the older copy and check Settings →
    About. Expect no requests until Check for Updates.
 5. Test older and equal versions, missing targets, redirects, interrupted
-   downloads, a wrong signature, changed archive and mismatched signed
+   downloads, a signed incomplete bundle, a wrong signature, changed archive and mismatched signed
    version. Check the executable digest after every rejected update.
    Repeat with a valid feed. Check progress and cancellation, dirty
    drafts and write failures. Confirm installation, verify the signature

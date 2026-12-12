@@ -75,6 +75,9 @@ it('round trips legacy data and leaves newer preferences untouched', async () =>
     const migrated = await readSettings()
     await saveSettings(migrated)
     expect(await readSettings()).toEqual(migrated)
+    stored = 'invalid'
+    await saveSettings(migrated)
+    expect(await readSettings()).toEqual(migrated)
     for (const future of [{schemaVersion:2}, {version:9}]) {
       stored = JSON.stringify(future)
       await expect(readSettings()).rejects.toThrow('newer')

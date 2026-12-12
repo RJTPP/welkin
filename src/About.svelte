@@ -114,7 +114,7 @@
 {:else if version}
   <p>In-app updates are off for this beta. To update, quit Welkin and replace it with the new copy from the disk image.</p>
 {/if}
-{#if status}<p role="status">{status}</p>{/if}
+<p role="status">{status}</p>
 <button type="button" onclick={() => invoke('open_releases').catch(() => { status = 'Visit github.com/RJTPP/welkin/releases in your browser.' })}>Open releases in browser ↗</button>
 
 <dialog bind:this={confirm} aria-label="Confirm update">
@@ -137,6 +137,7 @@
   dialog { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-width: 78vw }
   h2 { margin: 0; font: 23px/1.2 Georgia, serif }
   p { color: var(--secondary); margin: 8px 0 16px; overflow-wrap: anywhere }
+  p:empty { margin: 0 }
   .notes { white-space: pre-line }
   button { font: inherit; padding: 6px 10px; margin: 6px 0; background: var(--control); color: var(--text); border: 1px solid var(--border); border-radius: 7px; cursor: pointer }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }

@@ -85,6 +85,17 @@ def check_files(folder, expected):
         raise ValueError(f"Review unexpected or missing files in {folder.name}: {files ^ expected}")
 
 
+def check_identity(info, version):
+    short, number = mac_versions(version)
+    expected = {"CFBundleIdentifier": "app.welkin.desktop", "CFBundleVersion": number,
+                "CFBundleShortVersionString": short, "LSMinimumSystemVersion": "13.3"}
+    if any(info.get(key) != value for key, value in expected.items()):
+        raise ValueError("Check bundle identifier, versions and macOS target")
+    usage = ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription")
+    if not all(isinstance(info.get(key), str) and info[key].strip() for key in usage):
+        raise ValueError("Missing location usage description")
+
+
 def verify(source, app, version):
     # Tauri embeds the frontend, so inspect it before compression as well.
     dist = source / "dist"
@@ -101,14 +112,7 @@ def verify(source, app, version):
         if not text or text != (source / "src-tauri/credits" / name).read_bytes():
             raise ValueError(f"Unexpected credits content in {name}")
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    short, number = mac_versions(version)
-    expected = {"CFBundleIdentifier": "app.welkin.desktop", "CFBundleVersion": number,
-                "CFBundleShortVersionString": short, "LSMinimumSystemVersion": "13.3"}
-    if any(info.get(key) != value for key, value in expected.items()):
-        raise ValueError("Check bundle identifier, versions and macOS target")
-    if not all(info.get(key) for key in ("NSLocationUsageDescription",
-                                        "NSLocationWhenInUseUsageDescription")):
-        raise ValueError("Missing location usage description")
+    check_identity(info, version)
     if output("lipo", "-archs", app / "Contents/MacOS/welkin") != "arm64":
         raise ValueError("Expected an Apple silicon app")
     run("codesign", "--verify", "--deep", "--strict", app)

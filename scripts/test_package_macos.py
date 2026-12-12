@@ -70,6 +70,17 @@ class PackageTests(unittest.TestCase):
             self.assertFalse({"VITE_BENCHMARK", "WELKIN_REHEARSAL_DIR", "APPLE_ID", "RUSTFLAGS"} & env.keys())
             self.assertIn(f"--remap-path-prefix={Path.home()}=", env["CARGO_ENCODED_RUSTFLAGS"])
 
+    def test_location_usage_descriptions(self):
+        info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="2",
+                    CFBundleShortVersionString="0.1.0", LSMinimumSystemVersion="13.3",
+                    NSLocationUsageDescription="Daylight",
+                    NSLocationWhenInUseUsageDescription="Daylight")
+        package.check_identity(info, "0.1.0-beta.2")
+        for key in ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription"):
+            for invalid in (None, " ", 123):
+                with self.assertRaisesRegex(ValueError, "location usage"):
+                    package.check_identity({**info, key: invalid}, "0.1.0-beta.2")
+
     def test_numeric_mac_versions(self):
         self.assertEqual(package.mac_versions("1.2.3-beta.12"), ("1.2.3", "12"))
         for version in ("1.2.3", "1.2.3-beta.0", "1.2.3-beta.01", "1.2.3-rc.1"):

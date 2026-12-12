@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { defaultSettings } from '../settings'
-import { lightingAt, skyAt, skyLabel } from './time'
+import { daylightSummary, lightingAt, skyAt, skyLabel } from './time'
 
 const utc = { ...defaultSettings, timeZone: 'UTC' }
 const instant = (hour: number, minute = 0) => new Date(Date.UTC(2026, 2, 21, hour, minute))
@@ -117,4 +117,19 @@ test('the illustrative moon moves smoothly through the full moon limb change', (
   const before = skyAt(new Date('2026-06-29T23:37:23Z'), utc)
   const after = skyAt(new Date('2026-06-29T23:37:24Z'), utc)
   expect(Math.hypot((after.moonX - before.moonX) * 480, (after.moonY - before.moonY) * 320)).toBeLessThan(0.1)
+})
+
+test('daylight summary supports manual overrides, polar days and mismatched zones', () => {
+  const day = new Date('2026-06-21T23:50Z')
+  expect(daylightSummary(day, utc).rise).toBe('06:00')
+  const polar = { ...utc, latitude: 89, longitude: 10 }
+  expect(daylightSummary(day, polar).set).toBe('No sunset')
+  expect(daylightSummary(day, { ...polar, sunrise: '22:00', sunset: '04:00' }).rise).toBe('22:00')
+  expect(daylightSummary(day, { ...utc, latitude: 0, longitude: 0, timeZone: 'Pacific/Kiritimati' }).rise).toMatch(/^(19|20):/)
+})
+
+test('does not lose the first sunset after polar day', () => {
+  const summary = daylightSummary(new Date('2026-07-27T12:00Z'), { ...utc, latitude: 70, longitude: 0 })
+  expect(summary.rise).toBe('No sunrise')
+  expect(summary.set).toMatch(/^23:5/)
 })

@@ -121,3 +121,39 @@ export function skyLabel(date: Date, settings: Settings): string {
   if (elevation < 7) return 'Golden hour'
   return 'Daylight'
 }
+
+// Events for this calendar day in the selected clock zone. Longitude and
+// clock zone may disagree, so filter each crossing by its local calendar date.
+export function daylightSummary(date: Date, s: Settings) {
+  const zone = s.timeZone || undefined
+  const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' })
+  if (s.sunrise || s.latitude == null || s.longitude == null) {
+    return { source: s.sunrise ? 'Manual hours' : 'Default hours', rise: s.sunrise || '06:00', set: s.sunset || '18:00' }
+  }
+  const today = calendar.format(date)
+  let rise = 'No sunrise'
+  let set = 'No sunset'
+  // Near polar transitions there can be just one event. Follow the
+  // same horizon as skyAt, including a 25-hour day at a DST boundary.
+  const horizon = (ms: number) => getPosition(new Date(ms), s.latitude!, s.longitude!).altitude >= -0.833 * radians
+  const minute = 60_000
+  const start = Math.floor(date.getTime() / minute) * minute - 26 * 3600000
+  let above = horizon(start)
+  for (let t = start + minute; t <= start + 52 * 3600000; t += minute) {
+    const next = horizon(t)
+    if (next === above) continue
+    above = next
+    let low = t - minute
+    let high = t
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2)
+      if (horizon(mid) === next) high = mid
+      else low = mid
+    }
+    if (calendar.format(high) !== today) continue
+    if (next) rise = clock.format(high)
+    else set = clock.format(high)
+  }
+  return { source: 'Local sun', rise, set }
+}

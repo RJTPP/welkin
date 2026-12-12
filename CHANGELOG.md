@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add optional first-run setup, a daylight summary and live previews for
+  clock, opacity, animation and size. Apply keeps Settings open.
+
 - Separate waiting for location permission from finding a fix. Cancel the
   lookup without leaving Settings, or type coordinates to take over.
 

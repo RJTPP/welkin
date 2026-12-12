@@ -81,6 +81,15 @@ motion pauses while the sky and clock still update each minute. After
 sleep, the scene catches up to the current time. Without WebGL 2, the
 clock continues over a still sunset.
 
+## Settings in the next beta
+
+Keep the default hours, enter a location manually or choose a one-time
+lookup at first launch. **General** shows the daylight schedule for your
+clock zone. In **Appearance** and **Window**, preview the clock, opacity,
+motion and window size. **Apply** (⌘S) keeps Settings open. **Save & Close**
+also closes the window. **Cancel** discards only changes since the last
+successful save. Reduce Motion always takes priority.
+
 ## Privacy
 
 The sky works offline. Only **Use my location** asks macOS Location
@@ -91,7 +100,7 @@ lookup. If a request times out after 30 seconds, check Location Services
 in System Settings or enter the daylight hours manually.
 
 Welkin rounds coordinates to two decimal places and stores them on your
-Mac when you save. Choose **Clear coordinates** and **Save** to remove
+Mac when you save. Choose **Clear coordinates** and **Apply** to remove
 them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
 private. The [installation guide](docs/releasing.md) covers backups,
 login startup and removal.

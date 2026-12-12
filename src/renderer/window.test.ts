@@ -1,3 +1,4 @@
+import { defaultSettings } from '../settings'
 import { afterEach, expect, test, vi } from 'vitest'
 import { attachWindow } from './window'
 
@@ -356,4 +357,16 @@ test('a simulated workday keeps one schedule through repeated hides, resizes and
   expect(scene.motionSeconds()).toBeCloseTo(1)
   scene.dispose()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+test('motion preference pauses decoration and can be reversed', async () => {
+  const { scene } = await setup()
+  scene.configure({ ...defaultSettings, motion: false })
+  const count = draw.mock.calls.length
+  vi.advanceTimersByTime(5000)
+  expect(draw).toHaveBeenCalledTimes(count)
+  scene.configure(defaultSettings)
+  vi.advanceTimersByTime(1000)
+  expect(draw.mock.calls.length).toBeGreaterThan(count + 5)
+  scene.dispose()
 })

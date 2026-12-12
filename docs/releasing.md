@@ -57,8 +57,8 @@ plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and numeric Mac versions. For `0.1.0-beta.1`, Finder
-shows version `0.1.0` and build `1`. The DMG name retains the full beta
+version of 13.3 and numeric Mac versions. For the `0.1.0-beta.2` candidate, Finder
+shows version `0.1.0` and build `2`. Check the full version in About. The DMG name retains the full beta
 version. Record the full commit, tool versions, build Mac, file sizes
 and checksums for each run. Disk image hashes can differ between builds. Inspect the
 mounted contents, metadata and credits separately.
@@ -101,7 +101,8 @@ Welkin has no automatic updater. Before an upgrade, disable **Open at
 login**, quit from the menu bar and keep a copy of the previous working
 app. Back up `~/Library/Application Support/app.welkin.desktop/` privately.
 The `settings.json` file can contain rounded coordinates and the selected
-time zone. The `interaction.json` file holds click-through. macOS manages
+time zone. The `interaction.json` file holds click-through. The optional
+`shortcuts.json` file stores global key assignments. macOS manages
 window placement separately.
 
 Replace the app in the same location and check the saved preferences.
@@ -122,12 +123,15 @@ separate and can be cleared in the browser's site data.
 2. After the approved merge to `main`, wait for CI and rerun the full
    local checks. Build from that exact clean commit. Verify the DMG,
    inspect the mounted app and test installation on a separate account.
-3. Create a draft GitHub prerelease for `v0.1.0-beta.1` at that commit.
+3. Create a draft GitHub prerelease for `v0.1.0-beta.2` at that commit.
    Attach only the matching DMG and `SHA256SUMS`. Include the ad hoc
    signature warning, hardware limits and outstanding tests in the notes.
 4. Check repository visibility and tester access before publication.
    Test the downloaded files on a separate Mac. Record any launch block
    and keep the source build available.
+5. After publication, verify the tag, checksum and downloaded bytes.
+   Only then update the README download, file size, release and checksum
+   links together. Update the download verification example above.
 
 ## Before wider distribution
 

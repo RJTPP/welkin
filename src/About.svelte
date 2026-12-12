@@ -1,4 +1,5 @@
 <script lang="ts">
+  import icon from '../src-tauri/icons/icon.png?inline'
   import { onMount } from 'svelte'
   import { Channel, invoke } from '@tauri-apps/api/core'
 
@@ -90,10 +91,13 @@
   }
 </script>
 
-<h2>Welkin</h2>
-{#if version}
-  <p>{version} · Build {build} · {enabled ? 'Local rehearsal' : 'Private beta'}</p>
-{/if}
+<header>
+  <img src={icon} width="56" height="56" alt=""/>
+  <div>
+    <h2>Welkin</h2>
+    {#if version}<small>{version} · Build {build} · {enabled ? 'Local rehearsal' : 'Private beta'}</small>{/if}
+  </div>
+</header>
 {#if enabled}
   {#if offer}
     <strong>Welkin {offer[0]}</strong>
@@ -108,7 +112,7 @@
     <button type="button" onclick={() => run(!!offer)}>{offer ? 'Download update' : 'Check for Updates'}</button>
   {/if}
 {:else if version}
-  <p>In-app updates are off for this beta. Download the latest disk image and replace Welkin manually.</p>
+  <p>In-app updates are off for this beta. To update, quit Welkin and replace it with the new copy from the disk image.</p>
 {/if}
 <p role="status">{status}</p>
 <button type="button" onclick={() => invoke('open_releases').catch(() => { status = 'Visit github.com/RJTPP/welkin/releases in your browser.' })}>Open releases in browser ↗</button>
@@ -128,9 +132,12 @@
 </dialog>
 
 <style>
+  header { display: flex; align-items: center; gap: 10px; margin: 0 0 12px -4px }
+  small { color: var(--secondary); font-size: 12px }
   dialog { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; max-width: 78vw }
   h2 { margin: 0; font: 23px/1.2 Georgia, serif }
   p { color: var(--secondary); margin: 8px 0 16px; overflow-wrap: anywhere }
+  p:empty { margin: 0 }
   .notes { white-space: pre-line }
   button { font: inherit; padding: 6px 10px; margin: 6px 0; background: var(--control); color: var(--text); border: 1px solid var(--border); border-radius: 7px; cursor: pointer }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }

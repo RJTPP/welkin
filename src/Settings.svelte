@@ -228,13 +228,13 @@
   })
 
   function acceptKey(key?: string) {
-      if (!key) keyError = 'Use Control and Command with a letter or number.'
-      else if (key === bindings[1-recording]) keyError = 'Choose different shortcuts for each action.'
-      else {
-        bindings[recording] = key
-        keyError = ''
-        recording = -1
-      }
+    if (!key) keyError = 'Use Control and Command with a letter or number.'
+    else if (key === bindings[1-recording]) keyError = 'Choose different shortcuts for each action.'
+    else {
+      bindings[recording] = key
+      keyError = ''
+      recording = -1
+    }
   }
 
   function keydown(event: KeyboardEvent) {
@@ -382,7 +382,7 @@
 
 <form aria-label="Welkin settings" novalidate onsubmit={event => { event.preventDefault(); void apply(false) }}>
   {#if !welcome}
-    <nav aria-label="Settings sections">
+    <nav class:desktop={native} aria-label="Settings sections">
       {#each sections as item}
         <button type="button" disabled={installing || saving} aria-pressed={section === item}
           onclick={() => { section = item }}>{item}</button>
@@ -496,9 +496,9 @@
       <p>Reduce Motion always takes priority. The sky still follows the time.</p>
     {:else if section === 'Shortcuts'}
       <h2>Global shortcuts</h2>
-      <p>Optional, even when another app is active. The menu bar also offers Restore interaction.</p>
+      <p>These work in other apps too. You can also restore interaction from the menu bar.</p>
       {#if available}
-        <p>Record Control + Command and a letter or number. Escape cancels.</p>
+        <p>Choose Record, then press Control + Command and a letter or number. Escape cancels.</p>
         {#each globalActions as action,i}
           <div class="binding">
             <strong>{action}</strong>
@@ -628,13 +628,15 @@
   dialog { border: 1px solid var(--line); border-radius: 12px; padding: 20px }
   dialog::backdrop { background: #14132155 }
   .sr-only { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-  .binding { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 }
+  .binding { position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 }
+  .clear + h2 { margin-top: 16px }
   .binding strong { width: 100% }
   kbd { margin-left: auto }
   nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+  nav.desktop { display: grid; grid-template-columns: 1fr 1.25fr 1fr }
   nav button { font-size: 12px; background: transparent; border: none; min-width: 0; padding: 6px 8px }
   nav button[aria-pressed=true] { background: var(--accent); color: var(--action) }
-  fieldset { flex: 1 }
+  fieldset { flex: 1; position: relative }
   .scape { height: clamp(72px, 23vh, 156px); border-radius: 9px; background: url('/master-02.png') center 55% / cover; margin-bottom: 18px }
   .times { display: flex; margin: 14px 0; padding: 14px 0; border-block: 1px solid var(--line); color: var(--secondary) }
   .times div { flex: 1 }
@@ -685,6 +687,14 @@
   button:enabled:hover { filter: brightness(.93) }
   :disabled { cursor: default; opacity: .7 }
   :focus-visible, input[type=time]:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+  @media (max-height: 410px) {
+    nav { padding-block: 6px }
+    nav button { padding-block: 4px }
+    fieldset { padding-block: 12px }
+    footer { padding-block: 8px }
+    .scape { display: none }
+    .times { margin: 8px 0; padding: 8px 0 }
+  }
   @media (max-width: 380px) {
     fieldset, footer { padding-inline: 15px }
     .pair { gap: 8px }

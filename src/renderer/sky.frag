@@ -64,7 +64,7 @@ vec3 horizon(vec3 base) {
     float hot = exp(-length((uv - paintedSun) * vec2(10., 17.)));
     float rim = smoothstep(.12, .61, uv.y);
     float facing = exp(-pow(abs(uv.x - sun.x) * 3.7, 2.));
-    float alignment = 1. - smoothstep(.0, .13, abs(sun.x - paintedSun.x));
+    float alignment = 1. - smoothstep(.0, .048, abs(sun.x - paintedSun.x));
     vec3 evening = base - (1. - alignment) * hot * vec3(.25,.058,-.07);
 
     // Pale mint above a band of rose and apricot. Blue pigment carries cloud
@@ -104,9 +104,8 @@ vec3 skyLight(vec3 ink) {
 }
 
 // Keep high-frequency ripples while removing the broad painted shaft.
-// Only recover the original orange glints when the actual sun lines up.
+// Move only the warm glints. The water surface, banks and bridge stay put.
 vec3 river(vec3 ink) {
-    float alignment = 1. - smoothstep(.005,.09,abs(sun.x - paintedSun.x));
     // In the brightest glints the red channel clips. Compress the glints
     // toward the surrounding water value while keeping their small ripples.
     float glints = smoothstep(-.065,.21,ink.r - ink.b);
@@ -115,8 +114,12 @@ vec3 river(vec3 ink) {
                + (ripple - .665) * 1.23;
     water += vec3(.22,.14,.11) * (1. - day);
     float dusk = (1. - day) * (1. - morning) * smoothstep(-6.,.5,altitude);
-    water = mix(water, ink, dusk * alignment);
-    float reach = exp(-abs(uv.x - sun.x) * 49.);
+    float offsetX = uv.x - sun.x;
+    vec3 glint = texture(master, vec2(paintedSun.x + clamp(offsetX,-.05,.05), uv.y)).rgb;
+    float shine = smoothstep(.02,.39,glint.r - glint.b)
+                * (1. - smoothstep(.015,.05,abs(offsetX)));
+    water = mix(water, vec3(1.,.73,.56) + .8 * (glint.g - .71), dusk * shine);
+    float reach = exp(-abs(offsetX) * 49.);
     water += reach * smoothstep(-2.,1.,altitude) * (.50 + ripple) *
              mix(vec3(.17,.11,.046),vec3(.055,.047,.03),day);
     float dim = 1. - smoothstep(-12.,2.,altitude);
@@ -124,6 +127,10 @@ vec3 river(vec3 ink) {
 }
 
 vec3 skyline(vec3 ink) {
+    // Pink pigment in the distant mountain pass belongs to the ridge.
+    // Treat it as haze rather than cutting holes for moving sky or lights.
+    float haze = (1. - smoothstep(.614,.627,uv.y)) * smoothstep(.45,.65,ink.r);
+    ink = mix(ink, vec3(.32,.37,.57) + .28 * (ink.b - .6), haze);
     // Isolate warm windows before lighting the walls. Distant hills fade
     // into cool air, while nearer rooftops keep dark ink outlines.
     float panes = smoothstep(.32,.63,ink.r) * smoothstep(-.08,.13,ink.r - ink.b);
@@ -214,12 +221,10 @@ void main() {
     float wood = step(.8,uv.y) * mask.g;
     float water = mask.g - wood;
     vec3 outside = mix(skyline(ink),river(ink),water);
-    // Recover tiny slivers of sky where the irregular mountain ridge
-    // exceeds the traced path. This also prevents bright pink edges at night.
-    float edge = smoothstep(.54,.58,uv.y) * (1. - smoothstep(.617,.636,uv.y));
-    float sky = max(mask.r,edge * smoothstep(.47,.65,ink.r) * smoothstep(.22,.39,ink.b));
-    // Let the dark roofs occlude sky along the traced contour.
-    sky *= 1. - edge * (1. - smoothstep(.31,.48,ink.r)) * smoothstep(.46,.61,uv.x);
+    // Dark roof details may occlude the aperture. Nothing below the
+    // traced ridge can become a second opening into the sky.
+    float edge = smoothstep(.54,.58,uv.y) * smoothstep(.46,.61,uv.x);
+    float sky = mask.r * mix(1.,smoothstep(.31,.48,ink.r),edge);
     outside = mix(outside,skyLight(cleanSky(ink)),sky);
     color = vec4(mix(outside,interior(ink,wood),room),1.);
 }

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <sub>macOS · Apple silicon · Works offline · <a href="LICENSE">MIT code</a></sub>
+  <sub>macOS · Apple silicon · Works offline · <a href="LICENSE">MIT license</a></sub>
 </p>
 
 <p align="center">
@@ -136,7 +136,6 @@ Preview settings stay in the browser. The desktop app omits these controls.
 
 ## License and artwork
 
-The code is licensed under [MIT](LICENSE). The two paintings were
-generated with OpenAI ImageGen. See [Artwork](docs/artwork.md) for
-their origins and how the renderer lights the scene. Separate artwork
-terms are still pending.
+Welkin’s code and artwork share the [MIT license](LICENSE). The two
+paintings were generated with OpenAI ImageGen. See [Artwork](docs/artwork.md)
+for their origins and how the renderer lights the scene.

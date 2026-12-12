@@ -92,8 +92,8 @@ separate and can be cleared in the browser's site data.
   claimed version, external displays and a full day on battery and power.
   Record failures and limitations in the [release notes](../CHANGELOG.md).
 - Review the full source history, package, image metadata and captures
-  for private information. Approve the code and [artwork](artwork.md)
-  terms and supply applicable third-party licenses, credits and source
+  for private information. Include the [MIT license](../LICENSE) for the
+  code and [artwork](artwork.md). Supply applicable third-party licenses, credits and source
   information with the distribution.
 - Build the approved revision again in a separate distribution process.
   Follow Apple's [Mac distribution guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

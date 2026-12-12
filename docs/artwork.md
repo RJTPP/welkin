@@ -3,8 +3,11 @@
 Two original paintings were generated with OpenAI ImageGen for Welkin.
 The [sunset scene](../public/master-02.png) came from a text description.
 The [daylight sky](../public/daylight.png) used that scene as its sole
-visual reference. Both retain their embedded provenance data. Artwork
-licensing is pending. The code uses the [MIT license](../LICENSE).
+visual reference. Both retain their embedded provenance data.
+
+Welkin’s [MIT license](../LICENSE) covers the project’s rights in the
+paintings, app icon, scene captures and animations. Third-party materials
+retain their own licenses.
 
 The [README animation](images/river-day.avif) shows a full day in 16
 seconds. The WebGL compositor drew 480 frames at the paintings’ original

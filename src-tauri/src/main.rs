@@ -9,6 +9,7 @@ mod interaction;
 mod location;
 #[cfg(target_os = "macos")]
 mod placement;
+mod shortcuts;
 mod tray;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -76,6 +77,16 @@ fn reveal(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+static QUITTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+fn confirm_quit(window: tauri::WebviewWindow) {
+    if window.label() == "settings" {
+        QUITTING.store(true, std::sync::atomic::Ordering::Relaxed);
+        window.app_handle().exit(0);
+    }
+}
+
 fn main() {
     let context = tauri::generate_context!();
     #[cfg(target_os = "macos")]
@@ -99,7 +110,10 @@ fn main() {
     builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            confirm_quit,
             offer_setup,
+            shortcuts::bindings,
+            tray::local_action,
             #[cfg(target_os = "macos")]
             placement::preview_size,
             interaction::interaction_state,
@@ -129,6 +143,7 @@ fn main() {
                 eprintln!("Menu unavailable. Click-through disabled.");
             }
             interaction::initialize(app.handle(), menu);
+            shortcuts::initialize(app.handle());
             window.show()?;
             #[cfg(feature = "benchmark")]
             benchmark::start(app)?;
@@ -157,6 +172,14 @@ fn main() {
         .build(context)
         .expect("failed to run Welkin")
         .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { ref api, .. } = event
+                && !QUITTING.load(std::sync::atomic::Ordering::Relaxed)
+                && app.get_webview_window("settings").is_some()
+                && show_settings(app).is_ok()
+                && app.emit_to("settings", "welkin:quit", ()).is_ok()
+            {
+                api.prevent_exit();
+            }
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 let _ = reveal(app);

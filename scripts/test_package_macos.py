@@ -44,29 +44,30 @@ class PackageTests(unittest.TestCase):
             package.check_files(self.root, {"scene", "extra", "alias"})
 
     def test_development_markers(self):
-        for marker in (b"report_benchmark", b"Preview date", os.fsencode(Path.home())):
+        for marker in (b"report_benchmark", b"Preview date", b"127.0.0.1:17432",
+                       b"app.welkin.rehearsal.", os.fsencode(Path.home())):
             (self.root / "scene").write_bytes(b"prefix\0" + marker)
             with self.assertRaises(ValueError):
                 package.check_files(self.root, {"scene"})
 
-    @patch.dict(os.environ, {"VITE_BENCHMARK": "1", "APPLE_SIGNING_IDENTITY": "example",
+    @patch.dict(os.environ, {"VITE_BENCHMARK": "1", "WELKIN_REHEARSAL_DIR": "test", "APPLE_SIGNING_IDENTITY": "example",
                              "APPLE_ID": "example", "RUSTFLAGS": "example"})
     @patch.object(package.notices, "generate")
     @patch.object(package, "run")
     def test_build_is_local_and_locked(self, run, generate):
-        package.build(self.root, "0.1.0-beta.1")
+        package.build(self.root, "0.1.0-beta.2")
         install, build = run.call_args_list
         generate.assert_called_once_with(self.root, install.kwargs["env"])
         config = json.loads(build.args[build.args.index("--config") + 1])
         self.assertEqual(config["version"], "0.1.0")
-        self.assertEqual(config["bundle"]["macOS"]["bundleVersion"], "1")
+        self.assertEqual(config["bundle"]["macOS"]["bundleVersion"], "2")
         self.assertEqual(config["bundle"]["resources"], {"credits/": "credits/"})
         self.assertIn("--frozen-lockfile", install.args)
         self.assertEqual(build.args[-2:], ("--", "--locked"))
         for call in (install, build):
             env = call.kwargs["env"]
             self.assertEqual(env["APPLE_SIGNING_IDENTITY"], "-")
-            self.assertFalse({"VITE_BENCHMARK", "APPLE_ID", "RUSTFLAGS"} & env.keys())
+            self.assertFalse({"VITE_BENCHMARK", "WELKIN_REHEARSAL_DIR", "APPLE_ID", "RUSTFLAGS"} & env.keys())
             self.assertIn(f"--remap-path-prefix={Path.home()}=", env["CARGO_ENCODED_RUSTFLAGS"])
 
     def test_numeric_mac_versions(self):

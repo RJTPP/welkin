@@ -1,18 +1,37 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.2 · Unreleased candidate
 
-- See the installed version and manual downloads in Settings → About.
-  Private builds do not check for updates.
+### Daylight and Settings
 
-- Use ⌘1, ⌘2 and ⌘3 for window sizes, ⌘K for the clock and ⌘T for Keep on top.
-  Assign optional global controls in Settings → Shortcuts.
+- Skip setup, enter your daylight hours or choose **Use my location**.
+  Welkin asks for location only when you request it. Cancel a pending
+  lookup or enter coordinates manually. A stalled lookup times out after
+  30 seconds. Verification of the macOS consent prompt is still pending.
+- See sunrise, sunset and the active time zone in General. Preview the
+  clock, opacity, motion and size directly on the scene.
+- **Apply** or **⌘S** keeps Settings open. **Save & Close** also closes the
+  window. Cancel discards edits since the last successful Apply.
 
-- Add optional first-run setup, a daylight summary and live previews for
-  clock, opacity, animation and size. Apply keeps Settings open.
+### Window controls and upgrades
 
-- Separate waiting for location permission from finding a fix. Cancel the
-  lookup without leaving Settings, or type coordinates to take over.
+- Use **⌘1**, **⌘2** and **⌘3** for window sizes, **⌘K** for the clock
+  and **⌘T** for Keep on top. Optionally assign global shortcuts for
+  Show or hide and Restore interaction. Both start off.
+- Find the installed version and manual releases in About. Private
+  packages have no in-app delivery. Keep the previous app and a private
+  settings backup before [replacing it manually](docs/releasing.md#upgrade-roll-back-or-remove).
+- Existing Beta 1 preferences remain compatible. Settings files with
+  unrecognized version markers are left untouched.
+
+### Testing limits
+
+Apple silicon only, targeting macOS 13.3. The app has an ad hoc signature
+and the disk image is unsigned. Neither is notarized. macOS may block a
+downloaded copy. Keep security settings enabled. Before wider distribution,
+verify the oldest supported system, real location consent, login startup,
+global keys across apps, sleep and wake, external displays and a workday
+on battery and power.
 
 ## 0.1.0-beta.1 · Private beta preview
 

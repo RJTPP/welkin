@@ -71,7 +71,8 @@ def build(source, version):
 def check_files(folder, expected):
     files = set()
     markers = (os.fsencode(Path.home()), b"/Users/", b"/private/tmp/", b"/var/folders/",
-               b"localhost:1420", b"report_benchmark", b"Preview date", b"Motion phase")
+               b"localhost:1420", b"127.0.0.1:17432", b"app.welkin.rehearsal.",
+               b"report_benchmark", b"Preview date", b"Motion phase")
     for path in folder.rglob("*"):
         if path.is_symlink():
             raise ValueError(f"Unexpected link in {folder.name}")
@@ -105,6 +106,9 @@ def verify(source, app, version):
                 "CFBundleShortVersionString": short, "LSMinimumSystemVersion": "13.3"}
     if any(info.get(key) != value for key, value in expected.items()):
         raise ValueError("Check bundle identifier, versions and macOS target")
+    if not all(info.get(key) for key in ("NSLocationUsageDescription",
+                                        "NSLocationWhenInUseUsageDescription")):
+        raise ValueError("Missing location usage description")
     if output("lipo", "-archs", app / "Contents/MacOS/welkin") != "arm64":
         raise ValueError("Expected an Apple silicon app")
     run("codesign", "--verify", "--deep", "--strict", app)

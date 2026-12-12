@@ -117,7 +117,7 @@
         message = 'Could not load settings. Saving will replace them.'
       }
       if (native) {
-        const stop = await listen('welkin:interaction', () => void refreshInteraction())
+        const stop = await listen('welkin:interaction-restored', () => void refreshInteraction())
           .catch(() => undefined)
         if (disposed) return stop?.()
         unlisten = stop
@@ -269,7 +269,7 @@
     }
   }
 
-  let rememberSetup = welcome
+  let rememberSetup = untrack(() => welcome)
   async function finish(saved: boolean) {
     if (closing) return
     closing = true

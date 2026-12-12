@@ -107,7 +107,7 @@ pub fn restore(app: &AppHandle) -> tauri::Result<()> {
         eprintln!("{message}");
         let _ = app.emit_to("main", "welkin:interaction-error", message);
     }
-    let _ = app.emit_to("settings", "welkin:interaction", ());
+    let _ = app.emit_to("settings", "welkin:interaction-restored", ());
     crate::reveal(app)
 }
 

@@ -1,12 +1,28 @@
 import { Compositor } from './compositor'
-import { fixtureFrame, fixtureLayers } from '../scene/fixture'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { defaultSettings, type Settings } from '../settings'
+import { loadPaintings } from '../scene/painting'
+import { skyAt } from '../scene/time'
 import { startMeasurement } from './benchmark'
 
 const benchmark = import.meta.env.VITE_BENCHMARK === '1'
 
 export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: string) => void) {
   let renderer: Compositor | undefined
+  let settings = defaultSettings
   let preview: Date | undefined
+  let powerTimer: number | undefined
+  let battery = false
+  let generation = 0
+  let lastSecond = -1
+  let sky: ReturnType<typeof skyAt>
+  async function checkPower() {
+    clearTimeout(powerTimer)
+    if (!isTauri() || document.hidden) return
+    const id = generation
+    battery = await invoke<boolean>('on_battery').catch(() => false)
+    if (id === generation && !document.hidden) powerTimer = window.setTimeout(checkPower, 60_000)
+  }
   let timer: number | undefined
   let measure: ReturnType<typeof startMeasurement> | undefined
   const started = performance.now()
@@ -18,10 +34,16 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     const now = performance.now()
     const elapsed = now - started
     const still = motion.matches || (benchmark && elapsed >= 9000 && elapsed < 18000)
-    renderer.draw(fixtureFrame(preview ?? new Date(), still ? 0 : now / 1000))
+    const instant = preview ?? new Date()
+    const second = Math.floor(instant.getTime() / 1000)
+    if (!sky || lastSecond !== second) {
+      lastSecond = second
+      sky = skyAt(instant, settings)
+    }
+    renderer.draw({ ...sky, seconds: still ? 0 : now / 1000 })
     measure?.record(performance.now() - now)
     if (still && preview) return
-    timer = window.setTimeout(redraw, still ? 60_000 - Date.now() % 60_000 : 67)
+    timer = window.setTimeout(redraw, still ? 60_000 - Date.now() % 60_000 : battery ? 250 : 67)
   }
 
   function resize() {
@@ -34,38 +56,36 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     redraw()
   }
 
-  function initialize() {
+  async function initialize() {
+    const id = ++generation
     try {
+      const paintings = await loadPaintings()
+      if (id !== generation) return
       resize()
-      const layers = fixtureLayers()
-      try {
-        renderer = new Compositor(canvas, layers)
-      } finally {
-        // WebKit can retain canvas backing stores past the upload. The
-        // deterministic workload is regenerated if the context returns.
-        for (const { source, mask } of layers) {
-          source.width = 0
-          if (mask) mask.width = 0
-        }
-      }
+      renderer = new Compositor(canvas, paintings)
+      void checkPower()
       if (benchmark) measure = startMeasurement(canvas, renderer.textureBytes)
       onFailure('')
       redraw()
     } catch (err) {
+      if (id !== generation) return
       console.error(err)
       measure?.report('unavailable')
-      onFailure('WebGL 2 unavailable. Showing a still sky.')
+      onFailure('WebGL 2 unavailable. Showing the sunset painting.')
     }
   }
 
   function lost(event: Event) {
     event.preventDefault()
+    generation++
+    clearTimeout(powerTimer)
     clearTimeout(timer)
     renderer = undefined
     onFailure('Waiting for graphics to recover…')
   }
 
   function visibility() {
+    void checkPower()
     measure?.report(document.hidden ? 'hidden' : 'visible')
     redraw()
   }
@@ -93,8 +113,15 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   }
 
   return {
+    configure(next: Settings) {
+      settings = next
+      lastSecond = NaN
+      redraw()
+    },
     preview(date?: Date) { preview = date; redraw() },
     dispose() {
+      generation++
+      clearTimeout(powerTimer)
       clearTimeout(timer)
       probes.forEach(id => clearTimeout(id))
       size.disconnect()

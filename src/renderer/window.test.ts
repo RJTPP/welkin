@@ -8,12 +8,10 @@ vi.mock('./compositor', () => ({
     dispose = dispose
   },
 }))
-vi.mock('../scene/fixture', () => ({
-  fixtureLayers: () => [],
-  fixtureFrame: (date: Date) => date,
-}))
+vi.mock('../scene/painting', () => ({ loadPaintings: async () => ({}) }))
+vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date }) }))
 
-function setup(reduced = false) {
+async function setup(reduced = false) {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-04-21T12:00:00Z'))
   const motion = Object.assign(new EventTarget(), { matches: reduced })
@@ -27,6 +25,7 @@ function setup(reduced = false) {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   const failure = vi.fn()
   const scene = attachWindow(canvas, failure)
+  await Promise.resolve()
   return { scene, doc, canvas, failure }
 }
 
@@ -36,8 +35,8 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-test('ambient drawing stops when hidden, catches up on restore and stops on teardown', () => {
-  const { scene, doc, canvas } = setup()
+test('ambient drawing stops when hidden, catches up on restore and stops on teardown', async () => {
+  const { scene, doc, canvas } = await setup()
   expect([canvas.width, canvas.height]).toEqual([960, 640])
   vi.advanceTimersByTime(1000)
   expect(draw).toHaveBeenCalledTimes(15)
@@ -47,29 +46,30 @@ test('ambient drawing stops when hidden, catches up on restore and stops on tear
   expect(draw).toHaveBeenCalledTimes(15)
   doc.hidden = false
   doc.dispatchEvent(new Event('visibilitychange'))
-  expect(draw).toHaveBeenLastCalledWith(new Date('2026-04-21T13:00:01Z'))
+  expect(draw).toHaveBeenLastCalledWith(expect.objectContaining({ date: new Date('2026-04-21T13:00:01Z') }))
   scene.dispose()
   expect(vi.getTimerCount()).toBe(0)
   expect(dispose).toHaveBeenCalledOnce()
 })
 
-test('reduced motion updates once a minute and a fixed preview draws only on changes', () => {
-  const { scene } = setup(true)
+test('reduced motion updates once a minute and a fixed preview draws only on changes', async () => {
+  const { scene } = await setup(true)
   vi.advanceTimersByTime(60000)
   expect(draw).toHaveBeenCalledTimes(2)
   scene.preview(new Date(0))
-  expect(draw).toHaveBeenLastCalledWith(new Date(0))
+  expect(draw).toHaveBeenLastCalledWith(expect.objectContaining({ date: new Date(0) }))
   expect(vi.getTimerCount()).toBe(0)
   scene.dispose()
 })
 
-test('context loss pauses drawing until resources can be recreated', () => {
-  const { scene, canvas, failure } = setup()
+test('context loss pauses drawing until resources can be recreated', async () => {
+  const { scene, canvas, failure } = await setup()
   const loss = new Event('webglcontextlost', { cancelable: true })
   canvas.dispatchEvent(loss)
   expect(loss.defaultPrevented).toBe(true)
   expect(vi.getTimerCount()).toBe(0)
   canvas.dispatchEvent(new Event('webglcontextrestored'))
+  await Promise.resolve()
   expect(draw).toHaveBeenCalledTimes(2)
   expect(failure).toHaveBeenLastCalledWith('')
   scene.dispose()

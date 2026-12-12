@@ -81,6 +81,11 @@ scene usable for the current session. Settings flags any pending write
 and retries on the next save. Focus and pointer entry refresh the mode
 if the scene missed a recovery notification.
 
+The daylight summary follows the selected calendar zone and refreshes on
+wake, clock changes and minute boundaries while visible. Near polar
+transitions it refines the daily high and low points so a pair of crossings
+in one minute can still appear in Settings.
+
 ## Desktop benchmark
 
 On macOS, close other Welkin instances and run the opt-in release build.

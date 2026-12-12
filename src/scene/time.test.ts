@@ -133,3 +133,15 @@ test('does not lose the first sunset after polar day', () => {
   expect(summary.rise).toBe('No sunrise')
   expect(summary.set).toMatch(/^23:5/)
 })
+
+test('reports both crossings when polar twilight lasts less than a minute', () => {
+  const location = { ...utc, latitude: 74, longitude: 16.79 }
+  const day = '2026-05-01T'
+  const height = (time: string) => skyAt(new Date(day + time + 'Z'), location).elevation
+  expect(height('22:49:00')).toBeGreaterThan(0)
+  expect(height('22:49:30')).toBeLessThan(0)
+  expect(height('22:50:00')).toBeGreaterThan(0)
+  expect(daylightSummary(new Date(day + '12:00Z'), location)).toMatchObject({
+    set: '22:49', rise: '22:49',
+  })
+})

@@ -162,7 +162,7 @@
       await Promise.all([configure(), refreshInteraction()])
     }
     void connect().then(async () => {
-      if (desktop && scene && await needsSetup()) await invoke('offer_setup')
+      if (desktop && scene && import.meta.env.VITE_BENCHMARK !== '1' && await needsSetup()) await invoke('offer_setup')
     }).catch(() => { notice = 'Open Settings to configure your sky.' })
     function reveal() {
       restoreOpacity()
@@ -242,7 +242,7 @@
         {/if}
       </div>
     </section>
-    {#if lab && scene}<Preview change={changePreview} motionSeconds={scene.motionSeconds} />{/if}
+    {#if lab && scene}<Preview animate={settings.motion} change={changePreview} motionSeconds={scene.motionSeconds} />{/if}
   </main>
   {#if editing}
     <dialog oncancel={e => e.preventDefault()} bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>

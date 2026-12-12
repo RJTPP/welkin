@@ -14,6 +14,7 @@ enum { Found, Unavailable, Denied, TimedOut, Permission, Finding, Restricted };
 @end
 
 static WelkinFix *current;
+static uint32_t retired;
 
 @implementation WelkinFix
 - (void)finish:(int)status {
@@ -85,10 +86,11 @@ int welkin_location(int action, uint32_t token, double *lat, double *lon) {
         });
         return result;
     }
-    static uint32_t retired;
+    // Reject delayed starts even if cancellation reached us first.
+
     if (action >= 2) {
         retired = MAX(retired, token);
-        if (current.token <= retired) clearFix();
+        if (current.token <= token) clearFix();
         return Unavailable;
     }
     if (action == 0) {

@@ -1,5 +1,16 @@
 //! A short, main-thread start/read/cancel protocol, scoped to Settings.
+use std::sync::atomic::{AtomicU32, Ordering};
 use tauri_plugin_store::JsonValue;
+
+static NEXT: AtomicU32 = AtomicU32::new(1);
+
+#[tauri::command]
+pub fn location_token(window: tauri::WebviewWindow) -> Result<u32, String> {
+    if window.label() != "settings" {
+        return Err("Open Settings.".into());
+    }
+    Ok(NEXT.fetch_add(1, Ordering::Relaxed))
+}
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
@@ -10,7 +21,12 @@ unsafe extern "C" {
 pub fn closed() {
     // SAFETY: cancel never accesses the outputs. Window destruction runs on the event loop.
     unsafe {
-        welkin_location(2, 0, std::ptr::null_mut(), std::ptr::null_mut());
+        welkin_location(
+            3,
+            NEXT.load(Ordering::Relaxed) - 1,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        );
     }
 }
 

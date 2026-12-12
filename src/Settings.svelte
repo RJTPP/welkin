@@ -45,6 +45,7 @@
 
   onMount(() => {
     let disposed = false
+    const wake = native ? listen('welkin:ambient', lookup.resume).catch(() => undefined) : undefined
     async function init() {
       try {
         draft = await readSettings()
@@ -68,6 +69,7 @@
     void init()
     return () => {
       lookup.cancel()
+      void wake?.then(stop => stop?.())
       disposed = true
       interactionRevision++
       unlisten?.()
@@ -75,14 +77,21 @@
   })
 
   function clearCoordinates() {
+    locationMessage = ''
     draft.latitude = null
     draft.longitude = null
     message = ''
   }
 
+  let locationMessage = $state('')
+  function manual() {
+    lookup.cancel()
+    locationMessage = ''
+  }
+
   const lookup = locationRequest((phase, text, fix) => {
     locating = phase !== null
-    message = text
+    locationMessage = text
     if (fix) [draft.latitude, draft.longitude] = fix
   })
 
@@ -103,6 +112,7 @@
       sunrise: override ? draft.sunrise : '',
       sunset: override ? draft.sunset : '',
     }
+    locationMessage = ''
     message = validateSettings(value)
     if (message) return
     saving = true
@@ -182,11 +192,11 @@
     <div class="pair">
       <label>Latitude
         <input type="number" step="any" min="-90" max="90" placeholder="−90 to 90"
-          bind:value={draft.latitude} oninput={lookup.cancel} />
+          bind:value={draft.latitude} oninput={manual} />
       </label>
       <label>Longitude
         <input type="number" step="any" min="-180" max="180" placeholder="−180 to 180"
-          bind:value={draft.longitude} oninput={lookup.cancel} />
+          bind:value={draft.longitude} oninput={manual} />
       </label>
     </div>
     <div class="hint">
@@ -261,6 +271,7 @@
   </fieldset>
 
   <footer>
+    {#if locationMessage}<p role="status">{locationMessage}</p>{/if}
     {#if message}<p role="alert">{message}</p>{/if}
     <button type="button" disabled={saving} onclick={dismiss}>Cancel</button>
     <button type="submit" disabled={saving || locating || loading}>{saving ? 'Saving…' : 'Save'}</button>

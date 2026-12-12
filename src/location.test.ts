@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { locationRequest } from './location'
+import { locationRequest as create } from './location'
 
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers() })
@@ -25,8 +25,10 @@ it('ignores cancelled success and failure across retries', async () => {
   const task = locationRequest(change, async action => action === 'cancel' ? null : queue.shift()!)
   task.start()
   task.start()
+  await vi.advanceTimersByTimeAsync(0)
   task.cancel()
   task.start()
+  await vi.advanceTimersByTimeAsync(0)
   task.cancel()
   task.start()
   await vi.advanceTimersByTimeAsync(0)
@@ -54,3 +56,28 @@ function deferred<T>() {
   const promise = new Promise<T>((ok, fail) => { resolve = ok; reject = fail })
   return { promise, resolve, reject }
 }
+
+it('abandons an overdue request before polling on wake', async () => {
+  const change = vi.fn()
+  const task = locationRequest(change, async action =>
+    action === 'read' ? new Promise<never>(() => {}) : 'permission')
+  task.start()
+  await vi.advanceTimersByTimeAsync(0)
+  vi.setSystemTime(Date.now() + 31000)
+  await vi.advanceTimersByTimeAsync(400)
+  expect(change).toHaveBeenLastCalledWith(null, expect.stringMatching(/timed out/), undefined)
+})
+
+function locationRequest(change: Parameters<typeof create>[0], request: Parameters<typeof create>[1]) {
+  let id = 0
+  return create(change, request, async () => ++id)
+}
+
+it('cannot initiate a cancelled request after delayed token allocation', async () => {
+  const request = vi.fn()
+  const task = create(vi.fn(), request, async () => 1)
+  task.start()
+  task.cancel()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(request).not.toHaveBeenCalled()
+})

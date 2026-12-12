@@ -71,6 +71,7 @@ fn main() {
             interaction::interaction_state,
             interaction::set_click_through,
             interaction::set_faded,
+            location::location_token,
             location::location_request,
             ambient::ambient_state,
             #[cfg(feature = "benchmark")]

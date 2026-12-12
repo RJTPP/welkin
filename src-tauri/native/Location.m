@@ -10,6 +10,7 @@ enum { Found, Unavailable, Denied, TimedOut, Permission, Finding, Restricted };
 @property(nonatomic) uint32_t token;
 @property(nonatomic) int status;
 @property(nonatomic) BOOL prompted;
+@property(nonatomic, strong) NSDate *deadline;
 @end
 
 static WelkinFix *current;
@@ -29,6 +30,10 @@ static WelkinFix *current;
 
 - (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager {
     if (manager != self.manager) return;
+    if (self.deadline.timeIntervalSinceNow <= 0) {
+        [self finish:TimedOut];
+        return;
+    }
     switch (manager.authorizationStatus) {
         case kCLAuthorizationStatusNotDetermined:
             if (!self.prompted && NSApp.isActive) {
@@ -80,15 +85,20 @@ int welkin_location(int action, uint32_t token, double *lat, double *lon) {
         });
         return result;
     }
-    if (action == 2) {
-        if (!token || current.token == token) clearFix();
+    static uint32_t retired;
+    if (action >= 2) {
+        retired = MAX(retired, token);
+        if (current.token <= retired) clearFix();
         return Unavailable;
     }
     if (action == 0) {
+        if (token <= retired) return Unavailable;
+        retired = token;
         clearFix();
         if (![NSBundle.mainBundle objectForInfoDictionaryKey:@"NSLocationWhenInUseUsageDescription"])
             return Unavailable;
         current = [WelkinFix new];
+        current.deadline = [NSDate dateWithTimeIntervalSinceNow:30];
         current.status = Permission;
         current.token = token;
         current.manager = [CLLocationManager new];
@@ -102,7 +112,7 @@ int welkin_location(int action, uint32_t token, double *lat, double *lon) {
         }
         if (current.manager) [current locationManagerDidChangeAuthorization:current.manager];
         __weak WelkinFix *attempt = current;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_walltime(NULL, 30 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             if (attempt && current == attempt) {
                 current.coordinates = kCLLocationCoordinate2DInvalid;
                 [current finish:TimedOut];

@@ -71,7 +71,9 @@ def generate(source, env):
         texts = [f.read_text() for f in files]
         if not files and name in ("locate-character", "is-reference") and p["license"] == "MIT":
             texts = [f"MIT License\nCopyright (c) {p['author']}\n\n" + terms]
-        record(name, version, p["license"], f"https://www.npmjs.com/package/{name}/v/{version}", texts)
+        # SunCalc 1.9.0 ships the two-clause BSD text only in LICENSE.
+        license_id = p.get("license") or {("suncalc", "1.9.0"): "BSD-2-Clause"}.get((name, version))
+        record(name, version, license_id, f"https://www.npmjs.com/package/{name}/v/{version}", texts)
 
     with (folder / "ThirdParty.txt").open("w", encoding="utf-8") as out:
         print("Welkin third-party notices\n", file=out)

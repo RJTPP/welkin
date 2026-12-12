@@ -145,3 +145,24 @@ fn sunrise() -> Image<'static> {
     }
     Image::new_owned(pixels, 36, 36)
 }
+
+// AppKit's predefined Quit terminates directly. Keep the rest of Tauri's
+// standard Mac menus and send Command-Q through the Settings close decision.
+#[cfg(target_os = "macos")]
+pub fn mac_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItemBuilder, MenuItemKind};
+    let menu = Menu::default(app)?;
+    if let Some(MenuItemKind::Submenu(application)) = menu.items()?.first() {
+        let items = application.items()?;
+        // Tauri 2.13 puts Quit last in the application submenu.
+        if let Some(MenuItemKind::Predefined(_)) = items.last() {
+            application.remove_at(items.len() - 1)?;
+            application.append(
+                &MenuItemBuilder::with_id("app-quit", "Quit Welkin")
+                    .accelerator("Cmd+Q")
+                    .build(app)?,
+            )?;
+        }
+    }
+    Ok(menu)
+}

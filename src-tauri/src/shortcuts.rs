@@ -201,7 +201,7 @@ fn configure(app: &AppHandle, keys: Option<Keys>) -> Result<(Keys, [bool; 2]), S
         }
         Ok((
             s.saved.clone(),
-            std::array::from_fn(|i| s.saved[i] != s.active),
+            std::array::from_fn(|i| s.saved[i] != s.active[i]),
         ))
     })
 }

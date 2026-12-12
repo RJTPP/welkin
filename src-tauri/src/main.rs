@@ -92,6 +92,14 @@ fn main() {
     #[cfg(target_os = "macos")]
     let context = frame::configure(context);
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_store::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.menu(tray::mac_menu).on_menu_event(|app, event| {
+            if event.id().as_ref() == "app-quit" {
+                tray::dispatch(app, "quit");
+            }
+        });
+    }
     // Only register launch-at-login for an installed or locally bundled app.
     // A development binary would launch without its Vite server at login.
     if !cfg!(any(debug_assertions, feature = "benchmark"))

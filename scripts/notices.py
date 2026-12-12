@@ -72,7 +72,8 @@ def generate(source, env):
         if not files and p["repository"] == "https://github.com/madsmtm/objc2" and "MIT" in p["license"]:
             texts = ["objc2 contributors · MIT License\n"
                      "https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md\n\n" + terms]
-        record(name, version, p["license"], f"https://crates.io/crates/{name}/{version}/download", texts)
+        record(name, version, p["license"],
+               f"https://static.crates.io/crates/{name}/{name}-{version}.crate", texts)
 
     for path in sorted(set(frontend(root))):
         p = json.loads((path / "package.json").read_text())

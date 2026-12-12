@@ -10,8 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="#mac-beta">Mac beta</a> ·
-  <a href="#build-from-source"><strong>Build from source</strong></a> ·
+  <a href="https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/Welkin_0.1.0-beta.1_aarch64.dmg"><strong>Download Beta 1 (.dmg)</strong></a> ·
+  <a href="#mac-beta">Installation</a> ·
+  <a href="#build-from-source">Build from source</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -97,9 +98,13 @@ login startup and removal.
 Welkin targets Apple silicon Macs running macOS 13.3 or later. Local
 testing has covered macOS 27.2.1. Earlier versions remain unverified.
 
-The [first beta](CHANGELOG.md) is being prepared for private testing.
-There is no public download yet. If you have the beta disk image, follow
-the [verification and installation steps](docs/releasing.md#verify-a-download).
+[Welkin v0.1.0-beta.1](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.1)
+is available for private testing. Sign in to GitHub with an account that
+has access to this repository.
+
+Download the [Mac disk image (9.3 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/Welkin_0.1.0-beta.1_aarch64.dmg)
+and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/SHA256SUMS)
+into the same folder. Follow the [verification and installation steps](docs/releasing.md#verify-a-download).
 
 **The beta app has an ad hoc signature.** It has no Developer ID
 signature or Apple notarization. macOS may block the downloaded app.

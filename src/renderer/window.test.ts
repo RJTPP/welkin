@@ -249,3 +249,87 @@ test.each(['native', 'draw'])('wake refreshes stale power when %s runs first', a
   expect(vi.getTimerCount()).toBe(2)
   scene.dispose()
 })
+
+test('Mac visibility hints supersede a late sample without restarting covered work', async () => {
+  const replies: Array<(state: typeof active) => void> = []
+  const { scene } = await setup(false, () => new Promise(resolve => replies.push(resolve)))
+  scene.ambientChanged(false)
+  replies[1]({ ...active, occluded: true })
+  replies[0](active)
+  draw.mockClear()
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(draw).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(1)
+  scene.ambientChanged(false)
+  replies[2]({ ...active, battery: true })
+  await vi.advanceTimersByTimeAsync(500)
+  expect(draw).toHaveBeenCalledTimes(3)
+  expect(scene.motionSeconds()).toBeCloseTo(.5)
+  expect(vi.getTimerCount()).toBe(2)
+  scene.dispose()
+})
+
+test.each(['idle', 'reduced', 'active'])('clock hints refresh a %s scene immediately after wake', async mode => {
+  const invoke = vi.fn(async () => ({ ...active, idle: mode === 'idle' }))
+  const { scene, doc } = await setup(mode === 'reduced', invoke)
+  await vi.advanceTimersByTimeAsync(268)
+  const seconds = scene.motionSeconds()
+  draw.mockClear()
+  vi.setSystemTime(new Date('2026-04-21T18:32:42Z'))
+  scene.ambientChanged(true)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(draw).toHaveBeenCalledExactlyOnceWith({ date: new Date('2026-04-21T18:32:42Z'), seconds })
+  // The zone may change even though the second is unchanged.
+  vi.advanceTimersByTime(1)
+  scene.ambientChanged(true)
+  expect(draw).toHaveBeenLastCalledWith({ date: new Date('2026-04-21T18:32:42.001Z'), seconds })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(vi.getTimerCount()).toBe(2)
+
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  draw.mockClear()
+  invoke.mockClear()
+  scene.ambientChanged(true)
+  scene.ambientChanged(false)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(draw).not.toHaveBeenCalled()
+  expect(invoke).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+  scene.dispose()
+})
+
+test('a simulated workday keeps one schedule through repeated hides, resizes and context loss', async () => {
+  let state = { ...active, idle: true }
+  const { scene, doc, canvas } = await setup(false, async () => state)
+  await vi.advanceTimersByTimeAsync(0)
+  for (let cycle = 0; cycle < 24; cycle++) {
+    draw.mockClear()
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(draw).toHaveBeenCalledTimes(10)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    Object.defineProperty(canvas, 'clientWidth', { value: cycle % 2 ? 240 : 480, configurable: true })
+    Object.defineProperty(canvas, 'clientHeight', { value: cycle % 2 ? 160 : 320, configurable: true })
+    window.dispatchEvent(new Event('resize'))
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(draw).toHaveBeenCalledTimes(10)
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(draw).toHaveBeenCalledTimes(11)
+    expect(draw).toHaveBeenLastCalledWith({ date: new Date(), seconds: 0 })
+    expect(vi.getTimerCount()).toBe(2)
+  }
+  state = { ...active, battery: true }
+  scene.ambientChanged(false)
+  draw.mockClear()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(draw).toHaveBeenCalledTimes(5)
+  expect(scene.motionSeconds()).toBeCloseTo(1)
+  scene.dispose()
+  expect(vi.getTimerCount()).toBe(0)
+})

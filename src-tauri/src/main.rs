@@ -84,6 +84,7 @@ fn main() {
             {
                 frame::decorate(&window)?;
                 placement::initialize(&window)?;
+                ambient::observe(&window)?;
             }
             let menu = tray::install(app).is_ok();
             if menu {

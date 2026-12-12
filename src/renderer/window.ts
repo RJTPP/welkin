@@ -154,6 +154,20 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     redraw()
   }
 
+  // AppKit can notice a cover independently of WebKit. Recheck current
+  // flags instead of trusting the ordering of the two notifications.
+  function ambientChanged(clockChanged: boolean) {
+    if (clockChanged) {
+      // Changing the device zone can change daylight in the same UTC
+      // second. A suspended idle or reduced-motion timer may still have
+      // most of a minute left when the machine wakes.
+      lastSecond = NaN
+      previousTick = undefined
+      redraw()
+    }
+    void poll()
+  }
+
   const size = new ResizeObserver(resize)
   size.observe(canvas)
   window.addEventListener('resize', resize)
@@ -178,6 +192,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   }
 
   return {
+    ambientChanged,
     configure(next: Settings) {
       settings = next
       lastSecond = NaN

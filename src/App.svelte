@@ -166,6 +166,18 @@
     updateClock()
     document.addEventListener('visibilitychange', updateClock)
     window.addEventListener('pageshow', updateClock)
+    if (desktop) {
+      // Keep these hints independent of preference notifications. The
+      // renderer still polls and the clock still ticks if registration fails.
+      void listen<boolean>('welkin:ambient', ({ payload: clockChanged }) => {
+        if (!scene) return
+        if (clockChanged) updateClock()
+        scene.ambientChanged(clockChanged)
+      }).then(stop => {
+        if (scene) listeners.push(stop)
+        else stop()
+      }).catch(() => {})
+    }
     return () => {
       listeners.forEach(stop => stop())
       window.removeEventListener('focus', recheckInteraction)

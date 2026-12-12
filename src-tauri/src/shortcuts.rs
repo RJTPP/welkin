@@ -1,6 +1,6 @@
 //! Keep global key registration and command delivery on the application event loop.
 use std::{cell::RefCell, collections::HashSet};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_store::StoreExt;
 
@@ -102,6 +102,19 @@ impl Bindings {
     }
 }
 
+static CAPTURING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+pub fn capture_binding(window: WebviewWindow, active: bool) {
+    if window.label() == "settings" {
+        CAPTURING.store(active, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+pub fn end_capture() {
+    CAPTURING.store(false, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub fn initialize(app: &AppHandle) {
     if cfg!(feature = "benchmark") {
         return;
@@ -114,6 +127,15 @@ pub fn initialize(app: &AppHandle) {
                 let action =
                     STATE.with_borrow_mut(|s| s.action(id, event.state == ShortcutState::Pressed));
                 if let Some(action) = action {
+                    if CAPTURING.load(std::sync::atomic::Ordering::Relaxed)
+                        && let Some(editor) = handle.get_webview_window("settings")
+                        && editor.is_focused().unwrap_or(false)
+                    {
+                        let key = STATE
+                            .with_borrow(|s| s.active[usize::from(action == "restore")].clone());
+                        let _ = editor.emit_to("settings", "welkin:capture", key);
+                        return;
+                    }
                     crate::tray::dispatch(&handle, action);
                 }
             });
@@ -146,7 +168,7 @@ pub fn initialize(app: &AppHandle) {
     });
 }
 
-fn configure(app: &AppHandle, keys: Option<Keys>) -> Result<(Keys, bool), String> {
+fn configure(app: &AppHandle, keys: Option<Keys>) -> Result<(Keys, [bool; 2]), String> {
     STATE.with_borrow_mut(|s| {
         if !s.available {
             return Err("Global shortcuts unavailable.".into());
@@ -177,12 +199,18 @@ fn configure(app: &AppHandle, keys: Option<Keys>) -> Result<(Keys, bool), String
             s.saved = next.clone();
             s.active = next;
         }
-        Ok((s.saved.clone(), s.saved != s.active))
+        Ok((
+            s.saved.clone(),
+            std::array::from_fn(|i| s.saved[i] != s.active),
+        ))
     })
 }
 
 #[tauri::command]
-pub async fn bindings(window: WebviewWindow, keys: Option<Keys>) -> Result<(Keys, bool), String> {
+pub async fn bindings(
+    window: WebviewWindow,
+    keys: Option<Keys>,
+) -> Result<(Keys, [bool; 2]), String> {
     if window.label() != "settings" {
         return Err("Open Settings to configure shortcuts.".into());
     }

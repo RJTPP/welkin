@@ -29,10 +29,10 @@
   let saving = $state(false)
   let message = $state('')
 
-  const sections = ['General', 'Location & Time', 'Appearance', 'Window', 'Shortcuts']
+  const sections = ['General', 'Location & Time', 'Appearance', 'Window', ...(native ? ['Shortcuts'] : [])]
   let bindings = $state(['',''])
   let originalKeys = $state.raw(['',''])
-  let conflict = $state(false)
+  let conflict = $state<boolean[]>([])
   let available = $state(false)
   let recording = $state(-1)
   let keyError = $state('')
@@ -120,6 +120,9 @@
 
   onMount(() => {
     let disposed = false
+    const capture = native ? listen<string>('welkin:capture', e => {
+      if (recording >= 0) acceptKey(e.payload)
+    }).catch(() => undefined) : undefined
     const command = native ? listen<string>('welkin:command', e => changeCommand(e.payload)).catch(() => undefined) : undefined
     const quit = native ? listen('welkin:quit', () => {
       if (saving || closing || confirmClose?.open) return
@@ -150,7 +153,7 @@
         unlisten = stop
         await refreshInteraction()
         try {
-          const [keys, inactive] = await invoke<[string[],boolean]>('bindings')
+          const [keys, inactive] = await invoke<[string[],boolean[]]>('bindings')
           originalKeys = keys
           bindings = [...keys]
           conflict = inactive
@@ -172,6 +175,7 @@
       void onClose?.then(stop => stop?.())
       preview?.()
       lookup.cancel()
+      void capture?.then(stop => stop?.())
       void command?.then(stop => stop?.())
       void quit?.then(stop => stop?.())
       void preset?.then(stop => stop?.())
@@ -214,6 +218,20 @@
     void finish(false)
   }
 
+  $effect(() => {
+    if (native) void invoke('capture_binding', { active: recording >= 0 }).catch(() => {})
+  })
+
+  function acceptKey(key?: string) {
+      if (!key) keyError = 'Use Control and Command with a letter or number.'
+      else if (key === bindings[1-recording]) keyError = 'Choose different shortcuts for each action.'
+      else {
+        bindings[recording] = key
+        keyError = ''
+        recording = -1
+      }
+  }
+
   function keydown(event: KeyboardEvent) {
     if (event.isComposing || confirmClose?.open) return
     if (recording >= 0) {
@@ -222,13 +240,7 @@
       if (event.key === 'Escape') { recording = -1; keyError = ''; return }
       if (['Meta','Control','Alt','Shift'].includes(event.key)) return
       const key = recordKey(event)
-      if (!key) keyError = 'Use Control and Command with a letter or number.'
-      else if (key === bindings[1-recording]) keyError = 'Choose different shortcuts for each action.'
-      else {
-        bindings[recording] = key
-        keyError = ''
-        recording = -1
-      }
+      acceptKey(key)
       return
     }
     const cmd = !event.ctrlKey && event.metaKey && !event.altKey && !event.shiftKey
@@ -308,7 +320,7 @@
         try {
           await invoke('bindings',{keys:[...bindings]})
           originalKeys = [...bindings]
-          conflict = false
+          conflict = []
           keyError = ''
         } catch (error) {
           section = 'Shortcuts'
@@ -360,7 +372,7 @@
   }
 </script>
 
-<svelte:window onfocus={lookup.resume} onkeydown={keydown} />
+<svelte:window onfocus={lookup.resume} onblur={() => recording = -1} onkeydown={keydown} />
 <svelte:document onvisibilitychange={lookup.resume} />
 
 <form aria-label="Welkin settings" novalidate onsubmit={event => { event.preventDefault(); void apply(false) }}>
@@ -478,7 +490,11 @@
         {#each globalActions as action,i}
           <div class="binding">
             <strong>{action}</strong>
-            <button type="button" aria-label={'Record ' + action}
+            {#if conflict[i]}<p role="alert">The saved shortcut for {action} is unavailable. Change it or clear it, then Apply.</p>{/if}
+            <span id={'binding-' + i} class="sr-only" role="status">
+              {recording === i ? 'Press keys now. Escape cancels.' : bindings[i]?.replaceAll('+',' + ') || 'Unassigned'}
+            </span>
+            <button type="button" aria-label={'Record ' + action} aria-describedby={'binding-' + i}
               onblur={() => recording = -1}
               onclick={e => { e.currentTarget.focus(); recording = i; keyError = '' }}>
               {recording === i ? 'Press keys…' : bindings[i]?.replaceAll('+',' + ') || 'Record'}
@@ -488,7 +504,6 @@
           </div>
         {/each}
         <button type="button" class="clear" onclick={() => { bindings = ['','']; keyError = '' }}>Reset shortcuts</button>
-        {#if conflict}<p role="alert">A saved shortcut is unavailable. Change it or reset shortcuts, then Apply.</p>{/if}
         {#if keyError}<p role="alert">{keyError}</p>{/if}
       {:else}
         <p>Global shortcuts are unavailable here.</p>
@@ -600,6 +615,7 @@
   :global(dialog) form { height: min(580px, 92dvh) }
   dialog { border: 1px solid var(--line); border-radius: 12px; padding: 20px }
   dialog::backdrop { background: #14132155 }
+  .sr-only { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
   .binding { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 }
   .binding strong { width: 100% }
   kbd { margin-left: auto }

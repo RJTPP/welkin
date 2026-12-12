@@ -113,6 +113,7 @@ fn main() {
             confirm_quit,
             offer_setup,
             shortcuts::bindings,
+            shortcuts::capture_binding,
             tray::local_action,
             #[cfg(target_os = "macos")]
             placement::preview_size,
@@ -153,6 +154,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             if matches!(event, WindowEvent::Destroyed) && window.label() == "settings" {
                 location::closed();
+                shortcuts::end_capture();
                 if let Some(scene) = window.app_handle().get_webview_window("main") {
                     placement::end_preview(&scene, false);
                     let _ = scene.emit_to("main", "welkin:preview-end", ());

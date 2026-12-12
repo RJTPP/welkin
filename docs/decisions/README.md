@@ -15,3 +15,4 @@ overview to reflect the current design.
 - [004 · A native frame and a way back to the window](004-mac-window.md)
 - [005 · Refresh the scene on Mac lifecycle events](005-lifecycle.md)
 - [006 · Package a clean snapshot for local Mac testing](006-local-packaging.md)
+- [007 · Distribute a private Mac beta](007-private-beta.md)

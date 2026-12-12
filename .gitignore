@@ -8,10 +8,12 @@
 
 # Frontend dependencies and build output
 node_modules/
+.pnpm-store/
 dist/
 
 # Rust build output
 target/
+__pycache__/
 
 # Local signing material
 *.p12

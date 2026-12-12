@@ -11,10 +11,10 @@ time of day easy to recognize.
 - Check resource use while visible, hidden and returning from sleep.
 - Rehearse [installation and recovery](releasing.md) on Apple silicon.
 
-The app and disk image are for local testing. Before release, check the
+The ad hoc disk image is for private beta testing. Before wider release, check the
 oldest supported system, real sleep and wake, battery use across a workday,
-external displays, location permission and login startup. Artwork terms,
-third-party credits and distribution signing are still open.
+external displays, location permission and login startup. Plan Developer ID
+signing and notarization for wider distribution.
 
 See the [vision](vision.md) and [design principles](design-principles.md)
 for the reasoning behind these goals.

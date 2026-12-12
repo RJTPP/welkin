@@ -6,10 +6,11 @@
 </p>
 
 <p align="center">
-  <sub>macOS · Apple silicon · Works offline · <a href="LICENSE">MIT code</a></sub>
+  <sub>macOS · Apple silicon · Works offline · <a href="LICENSE">MIT license</a></sub>
 </p>
 
 <p align="center">
+  <a href="#mac-beta">Mac beta</a> ·
   <a href="#build-from-source"><strong>Build from source</strong></a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -91,11 +92,20 @@ them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
 private. The [installation guide](docs/releasing.md) covers backups,
 login startup and removal.
 
-## Build from source
+## Mac beta
 
-Welkin is in development. There is no public download yet. The desktop
-app targets Apple silicon Macs with macOS 13.3 or later. Local testing
-has covered macOS 27.2.1. Earlier versions remain unverified.
+Welkin targets Apple silicon Macs running macOS 13.3 or later. Local
+testing has covered macOS 27.2.1. Earlier versions remain unverified.
+
+The [first beta](CHANGELOG.md) is being prepared for private testing.
+There is no public download yet. If you have the beta disk image, follow
+the [verification and installation steps](docs/releasing.md#verify-a-download).
+
+**The beta app has an ad hoc signature.** It has no Developer ID
+signature or Apple notarization. macOS may block the downloaded app.
+Keep your security settings in place. You can build from source below.
+
+## Build from source
 
 Use Node.js 26, pnpm 11.2.2, Rust 1.94+ and Xcode with first-launch
 setup complete. From the repository root, run the following commands.
@@ -107,9 +117,9 @@ pnpm tauri dev
 ```
 
 For a standalone app and disk image, follow the
-[local packaging guide](docs/releasing.md). The packaging script needs
-Python 3.11+ and a clean Git checkout. The ad hoc build is for local
-testing only.
+[Mac packaging guide](docs/releasing.md#build-and-verify). The packaging
+script needs Python 3.11+, the Rust documentation component and a clean
+Git checkout.
 
 <details>
 <summary>Try the scene in a browser</summary>
@@ -136,7 +146,9 @@ Preview settings stay in the browser. The desktop app omits these controls.
 
 ## License and artwork
 
-The code is licensed under [MIT](LICENSE). The two paintings were
-generated with OpenAI ImageGen. See [Artwork](docs/artwork.md) for
-their origins and how the renderer lights the scene. Separate artwork
-terms are still pending.
+Welkin’s code and artwork share the [MIT license](LICENSE). The two
+paintings were generated with OpenAI ImageGen. See [Artwork](docs/artwork.md)
+for their origins and how the renderer lights the scene.
+
+The beta app includes [third-party notices](docs/releasing.md#credits)
+inside its bundle. Dependencies retain their own licenses.

@@ -4,12 +4,21 @@ import type { Settings } from '../settings'
 const radians = Math.PI / 180
 const tau = 2 * Math.PI
 
+// Keep one formatter for an explicit zone. The device zone can change
+// while Welkin is open, so its local clock always comes from the Date.
+let manualClock: { zone: string; clock: Intl.DateTimeFormat }
+
 function localMinutes(date: Date, timeZone: string) {
   if (!timeZone) return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60
-  const clock = new Intl.DateTimeFormat('en-GB', {
-    timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  })
-  const [hours, minutes, seconds] = clock.format(date).split(':').map(Number)
+  if (manualClock?.zone !== timeZone) {
+    manualClock = {
+      zone: timeZone,
+      clock: new Intl.DateTimeFormat('en-GB', {
+        timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+      }),
+    }
+  }
+  const [hours, minutes, seconds] = manualClock.clock.format(date).split(':').map(Number)
   return hours * 60 + minutes + seconds / 60
 }
 

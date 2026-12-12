@@ -54,9 +54,12 @@
 
   function checkMotion(renderer, gl, settings) {
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
+    // Reuse each sky sample as motion advances, just like the live window.
+    const skies = new Map()
     function frame(time, seconds, date = '2026-06-29') {
-      const instant = new Date(date + 'T' + time + ':00Z')
-      renderer.draw({ ...skyAt(instant, settings), seconds })
+      const instant = date + 'T' + time + ':00Z'
+      if (!skies.has(instant)) skies.set(instant, skyAt(new Date(instant), settings))
+      renderer.draw(skies.get(instant), seconds)
       const pixels = new Uint8Array(width * height * 4)
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
       check(gl.getError() === gl.NO_ERROR, time + ' motion readback')
@@ -141,7 +144,7 @@
     try {
       for (const time of ['05:45', '06:15', '12:00', '17:45', '18:25', '23:59']) {
         const date = new Date('2026-06-29T' + time + ':00Z')
-        renderer.draw({ ...skyAt(date, settings), seconds: 0 })
+        renderer.draw(skyAt(date, settings), 0)
         samples[time] = {
           sky: patch(gl, 215, 40, 48, 24),
           river: patch(gl, 314, 220, 10, 10),
@@ -166,10 +169,19 @@
       const summer = skyAt(new Date('2026-06-21T20:00:00Z'), {
         ...settings, latitude: 50, longitude: 0,
       })
-      renderer.draw({ ...summer, seconds: 0 })
+      renderer.draw(summer, 0)
       const moving = patch(gl, Math.round(summer.sunX * canvas.width) - 2, 221, 4, 4)
       const fixed = patch(gl, 316, 221, 4, 4)
       check(moving[0] > fixed[0] + 25, 'summer reflection follows sun')
+      // Resizing the buffer must refresh the viewport even with an unchanged sky.
+      for (const [width, height] of [[240, 160], [480, 320]]) {
+        canvas.width = width
+        canvas.height = height
+        renderer.draw(summer, 0)
+        check(gl.getParameter(gl.VIEWPORT).join() === [0, 0, width, height].join(), width + ' viewport')
+      }
+      const restored = patch(gl, Math.round(summer.sunX * canvas.width) - 2, 221, 4, 4)
+      check(restored.every((value, i) => value === moving[i]), 'same reflection after resize')
       checkMotion(renderer, gl, settings)
     } finally {
       renderer.dispose()

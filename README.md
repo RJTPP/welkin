@@ -22,6 +22,11 @@ Drag the scene to move it. Release near a corner to snap into place.
 Drag away to detach. Resize from an edge or choose **100%**, **70%** or
 **50%** from the menu bar. Welkin remembers the position and size.
 
+Hiding or fully covering the scene pauses drawing. On battery, visible
+motion runs at a lower frame rate. Reduce Motion and five minutes of
+inactivity pause the animation while daylight continues to update each
+minute. After sleep, the sky picks up at the current time.
+
 The window stays on top by default. Two optional settings help when it
 covers your work.
 

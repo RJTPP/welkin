@@ -19,3 +19,6 @@
   in the menu bar to make the scene interactive again.
 - Added a way to clear saved coordinates. Settings and window controls
   follow the system appearance.
+- Reuse lighting values between motion frames. Refresh the scene when
+  macOS reports a visibility change, wake, clock adjustment or time zone
+  change, including when motion is paused.

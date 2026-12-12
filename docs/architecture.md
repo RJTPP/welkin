@@ -30,12 +30,25 @@ A fixed preview with motion paused needs no drawing timer. A hidden
 document or lost context stops drawing and polling. On return, the
 renderer samples the current time and skips missed frames.
 
+Each compositor owns its WebGL state. Motion frames within a second
+share a read-only sky sample. Only the two motion uniforms change on
+those frames. Settings, clock changes and new instants replace the sky
+sample. A new context starts with empty caches. The viewport follows
+the drawing buffer size, including after a change of display scale.
+
 On Mac the scene requests battery, idle and full window occlusion flags
 every 15 seconds while active. macOS provides an aggregate inactivity
 duration. After five minutes the scene counts as idle. While idle or
 fully covered, it checks for a return every three seconds. Reported
 occlusion stops drawing. No input events are collected. A failed query
-defaults to active on external power until the next sample.
+keeps the previous flags. Before the first successful sample the default
+is active on external power. A WebKit reveal clears stale occlusion.
+
+The Mac window also sends [lifecycle hints](decisions/005-lifecycle.md).
+An occlusion change requests a fresh snapshot. Waking or adjusting the
+system clock or zone also invalidates the sky and refreshes the clock.
+These hints can arrive before or after the browser visibility event.
+The hidden document stays suspended until WebKit reports it visible.
 
 See the decisions on [desktop rendering](decisions/001-desktop-rendering.md),
 [lighting](decisions/002-scene-lighting.md) and
@@ -83,3 +96,10 @@ Reports count draw submissions, elapsed time, CPU submission duration and
 base texture bytes. These exclude GPU execution time and framebuffer storage.
 Use Activity Monitor to inspect the app and WebKit processes separately.
 Rebuild without the environment flag and feature for regular use.
+
+Compare several trials under the same conditions. Use the actual
+`hidden` and `visible` events for the boundaries. The native and web
+clocks start at different times, so `end-static` can fall inside the
+hidden interval. Add the elapsed times and draw counts of any pieces
+of that interval. Discard interrupted trials with additional visibility
+changes. A still interval may include the minute update.

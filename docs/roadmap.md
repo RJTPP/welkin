@@ -13,8 +13,8 @@ time of day easy to recognize.
 
 The app and disk image are for local testing. Before release, check the
 oldest supported system, real sleep and wake, battery use across a workday,
-external displays, location permission and login startup. Code and artwork
-terms, third-party credits and distribution signing are still open.
+external displays, location permission and login startup. Artwork terms,
+third-party credits and distribution signing are still open.
 
 See the [vision](vision.md) and [design principles](design-principles.md)
 for the reasoning behind these goals.

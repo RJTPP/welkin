@@ -3,6 +3,9 @@
 mod ambient;
 #[cfg(feature = "benchmark")]
 mod benchmark;
+#[cfg(target_os = "macos")]
+mod frame;
+mod interaction;
 mod location;
 #[cfg(target_os = "macos")]
 mod placement;
@@ -24,7 +27,7 @@ fn show_settings(app: &AppHandle) -> tauri::Result<()> {
             WebviewUrl::App("index.html?settings".into()),
         )
         .title("Welkin Settings")
-        .inner_size(430.0, 580.0)
+        .inner_size(430.0, 620.0)
         .min_inner_size(380.0, 320.0)
         .always_on_top(true)
         .center()
@@ -47,6 +50,9 @@ fn reveal(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn main() {
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "macos")]
+    let context = frame::configure(context);
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_store::Builder::new().build());
     // Only register launch-at-login for an installed or locally bundled app.
     // A development binary would launch without its Vite server at login.
@@ -62,6 +68,9 @@ fn main() {
     builder
         .invoke_handler(tauri::generate_handler![
             open_settings,
+            interaction::interaction_state,
+            interaction::set_click_through,
+            interaction::set_faded,
             location::locate,
             ambient::ambient_state,
             #[cfg(feature = "benchmark")]
@@ -73,10 +82,17 @@ fn main() {
                 .ok_or("missing main window")?;
             #[cfg(target_os = "macos")]
             {
-                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                frame::decorate(&window)?;
                 placement::initialize(&window)?;
             }
-            tray::install(app)?;
+            let menu = tray::install(app).is_ok();
+            if menu {
+                #[cfg(target_os = "macos")]
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            } else {
+                eprintln!("Menu unavailable. Click-through disabled.");
+            }
+            interaction::initialize(app.handle(), menu);
             window.show()?;
             #[cfg(feature = "benchmark")]
             benchmark::start(app)?;
@@ -85,12 +101,15 @@ fn main() {
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"
-                && window.hide().is_ok()
             {
-                api.prevent_close();
+                if !window.state::<interaction::Interaction>().menu {
+                    window.app_handle().exit(0);
+                } else if window.hide().is_ok() {
+                    api.prevent_close();
+                }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("failed to run Welkin")
         .run(|app, event| {
             #[cfg(target_os = "macos")]

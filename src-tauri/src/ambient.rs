@@ -27,6 +27,7 @@ async fn is_occluded(window: &WebviewWindow) -> bool {
             // SAFETY: The live Tauri window owns this NSWindow. The reference
             // is created and consumed entirely on the main thread.
             let native = unsafe { &*ptr.cast::<NSWindow>() };
+            crate::placement::refresh_if_needed(native);
             let visible = native
                 .occlusionState()
                 .contains(NSWindowOcclusionState::Visible);

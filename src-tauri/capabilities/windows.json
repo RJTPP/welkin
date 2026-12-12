@@ -10,14 +10,14 @@
   },
   {
     "identifier": "welkin-main",
-    "description": "Manage the always-on-top scene and its borderless controls.",
+    "description": "Manage the sky window and its controls.",
     "windows": ["main"],
     "permissions": [
       "core:event:allow-listen",
       "core:event:allow-unlisten",
       "core:window:allow-set-always-on-top",
       "core:window:allow-start-dragging",
-      "core:window:allow-hide"
+      "core:window:allow-close"
     ]
   },
   {
@@ -25,6 +25,8 @@
     "description": "Save settings, notify the scene, and manage launch at login.",
     "windows": ["settings"],
     "permissions": [
+      "core:event:allow-listen",
+      "core:event:allow-unlisten",
       "store:allow-set",
       "store:allow-save",
       "core:event:allow-emit",

@@ -4,6 +4,14 @@ pub fn install(app: &App) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .text("show", "Show Welkin")
         .text("hide", "Hide Welkin")
+        .text("restore", "Restore interaction");
+    #[cfg(target_os = "macos")]
+    let menu = menu
+        .separator()
+        .text("size-100", "100%  ·  480 × 320")
+        .text("size-70", "70%  ·  336 × 224")
+        .text("size-50", "50%  ·  240 × 160");
+    let menu = menu
         .separator()
         .text("settings", "Settings…")
         .separator()
@@ -14,20 +22,35 @@ pub fn install(app: &App) -> tauri::Result<()> {
         .icon_templated(sunrise())
         .tooltip("Welkin")
         .menu(&menu)
-        .on_menu_event(|app, event| {
-            let result = match event.id().as_ref() {
-                "show" => crate::reveal(app),
-                "hide" => app.get_webview_window("main").map_or(Ok(()), |w| w.hide()),
-                "settings" => crate::show_settings(app),
-                "quit" => return app.exit(0),
-                _ => return,
-            };
-            if let Err(error) = result {
-                eprintln!("Menu action failed: {error}");
-            }
-        })
+        .on_menu_event(|app, event| dispatch(app, event.id().as_ref()))
         .build(app)?;
     Ok(())
+}
+
+fn dispatch(app: &tauri::AppHandle, id: &str) {
+    let result = match id {
+        "show" => crate::reveal(app),
+        "hide" => app.get_webview_window("main").map_or(Ok(()), |w| w.hide()),
+        "restore" => crate::interaction::restore(app),
+        #[cfg(target_os = "macos")]
+        id @ ("size-100" | "size-70" | "size-50") => {
+            let percent = match id {
+                "size-50" => 50,
+                "size-70" => 70,
+                _ => 100,
+            };
+            app.get_webview_window("main").map_or(Ok(()), |w| {
+                crate::placement::preset(&w, percent)?;
+                crate::reveal(app)
+            })
+        }
+        "settings" => crate::show_settings(app),
+        "quit" => return app.exit(0),
+        _ => return,
+    };
+    if let Err(error) = result {
+        eprintln!("Menu action failed: {error}");
+    }
 }
 
 // A monochrome sun with five rays above two lines of water. The system

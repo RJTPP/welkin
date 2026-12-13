@@ -41,6 +41,12 @@ export const defaultSettings: Settings = {
   opacity: 100,
 }
 
+// A painting may load before the store. Wait for saved preferences before
+// showing optional details, including when a read fails or a preview ends.
+export const startupSettings: Settings = {
+  ...defaultSettings, season: 'original', passing: false, christmas: false, lunarNewYear: false,
+}
+
 function validZone(zone: unknown): zone is string {
   if (typeof zone !== 'string') return false
   if (zone === '') return true

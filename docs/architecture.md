@@ -185,7 +185,9 @@ the clock and astronomical lighting still update. See the
 ## Holiday decorations
 
 [Holiday dates](../src/scene/holidays.ts) follow the same local calendar
-as the season. Each holiday is opt-in. Christmas runs December 20–26.
+as the season. Both holidays and passing details default to enabled
+when missing from a profile. Saved switches take precedence.
+Christmas runs December 20–26.
 Lunar New Year runs from three days before through three days after
 the first day of the first lunar month. The table contains individual
 dates for 2026–2036 checked against the

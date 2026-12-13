@@ -160,3 +160,12 @@ The preferences format remains compatible with Beta 1. Readers supply
 defaults for missing fields. Version or schemaVersion markers at the top
 level or inside preferences indicate an unsupported format. Leave those
 preferences alone, including when toggling the clock from the menu.
+
+### Passing details
+
+The window supplies elapsed active seconds to an optional event scheduler.
+It samples 8–20 minutes of quiet before the first event and after each
+one. Quiet time survives short pauses. Interrupted events are discarded.
+The ten-minute cloud phase wraps independently. With motion disabled,
+the clock and astronomical lighting still update. See the
+[ambient motion decision](decisions/003-ambient-motion.md).

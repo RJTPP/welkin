@@ -1,3 +1,4 @@
+import type { Passage } from '../scene/passing'
 import vertex from './quad.vert?raw'
 import skyFragment from './sky.frag?raw'
 import { materialMap, type Paintings } from '../scene/painting'
@@ -71,7 +72,7 @@ export class Compositor {
       map = materialMap()
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
-        'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
+        'flight', 'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
         'master', 'daylight', 'regions')
       let bytes = 0
       const upload = (source: HTMLImageElement | HTMLCanvasElement, name: 'master' | 'daylight' | 'regions') => {
@@ -101,7 +102,7 @@ export class Compositor {
     }
   }
 
-  draw(sky: Sky, seconds: number) {
+  draw(sky: Sky, seconds: number, passage?: Passage) {
     const { gl, locations } = this
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
     if (gl.isContextLost() || !width || !height) return
@@ -124,6 +125,7 @@ export class Compositor {
       this.lastSky = sky
     }
     const motion = motionAt(seconds)
+    gl.uniform1f(locations.flight, passage?.progress ?? -1)
     gl.uniform1f(locations.cycle, motion.angle)
     gl.uniform4f(locations.cloudOrigins, motion.bankX, motion.bankY, motion.wispsX, motion.wispsY)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

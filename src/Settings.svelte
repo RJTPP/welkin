@@ -515,6 +515,8 @@
         <input type="range" min="40" max="100" step="5" bind:value={draft.opacity}/>
       </label>
       <label class="option"><input type="checkbox" bind:checked={draft.motion}/> Animate the scene</label>
+      <label class="option"><input type="checkbox" disabled={!draft.motion} bind:checked={draft.passing}/> Passing details</label>
+      <p>Occasional birds in daylight, with 8–20 minutes of quiet between appearances.</p>
       <p>Reduce Motion always takes priority. The sky still follows the time.</p>
     {:else if section === 'Shortcuts'}
       <h2>Global shortcuts</h2>

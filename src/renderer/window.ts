@@ -1,3 +1,4 @@
+import { PassingDetails } from '../scene/passing'
 import { Compositor } from './compositor'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { defaultSettings, type Settings } from '../settings'
@@ -26,6 +27,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   let renderer: Compositor | undefined
   let settings = defaultSettings
   let preview: Date | undefined
+  const events = new PassingDetails()
   let phase = 0
   let previousTick: Sample | undefined
   let lastProbe: Sample | undefined
@@ -42,6 +44,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
   function suspend() {
+    events.interrupt()
     request++
     clearTimeout(pollTimer)
     clearTimeout(timer)
@@ -68,6 +71,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     const previous = state
     state = next
     if (state.occluded !== previous.occluded || state.idle !== previous.idle) {
+      events.interrupt()
       previousTick = undefined
       redraw()
     } else if (state.battery !== previous.battery && previousTick !== undefined) {
@@ -92,12 +96,16 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       (benchmark && elapsed >= 9000 && elapsed < 18000)
     // A late callback after system sleep samples the current sky immediately.
     // Only advance decoration across ordinary, uninterrupted frame intervals.
+    let delta = 0
+    if (still) events.interrupt()
     if (!still && previousTick !== undefined) {
       if (interrupted(previousTick, now)) {
+        events.interrupt()
         // Refresh once if the drawing timer beats the native reply on wake.
         if (lastProbe && interrupted(lastProbe, now)) void poll()
       } else {
-        phase = (phase + (now.tick - previousTick.tick) / 1000) % LOOP_SECONDS
+        delta = (now.tick - previousTick.tick) / 1000
+        phase = (phase + delta) % LOOP_SECONDS
       }
     }
     previousTick = still ? undefined : now
@@ -107,7 +115,8 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       lastSecond = second
       sky = skyAt(instant, settings)
     }
-    renderer.draw(sky, phase)
+    const passage = events.advance(delta, settings.motion && settings.passing, sky)
+    renderer.draw(sky, phase, still ? undefined : passage)
     measure?.record(performance.now() - now.tick)
     schedule(still)
   }
@@ -169,6 +178,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       // second. A suspended idle or reduced-motion timer may still have
       // most of a minute left when the machine wakes.
       lastSecond = NaN
+      events.interrupt()
       previousTick = undefined
       redraw()
     }

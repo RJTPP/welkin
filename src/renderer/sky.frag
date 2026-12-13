@@ -16,6 +16,7 @@ uniform float cycle;
 uniform vec4 cloudOrigins;
 uniform float day;
 uniform float night;
+uniform int eventKind;
 uniform float flight;
 uniform float morning;
 uniform float lamps;
@@ -248,6 +249,40 @@ vec3 shoulder(vec3 rgb) {
     return peak > .70 ? rgb * (mapped/peak) : rgb;
 }
 
+vec3 passingDetail(vec3 background) {
+    if (eventKind == 1) return flock(background);
+    float t = flight;
+    float fade = smoothstep(0.,.1,t) * smoothstep(0.,.14,1.-t);
+    vec2 p = uv * size;
+    if (eventKind == 2) {
+        // Wisps thin and curl as they rise from the opening of the mug.
+        float u = (811. - p.y) / 123.;
+        if (u < 0. || u > 1. || abs(p.x-471.) > 54.) return background;
+        float steam = 0.;
+        for (int i=0; i<3; ++i) {
+            float j = float(i);
+            float x = 456. + j*15. + u*(12.*sin(u*8.+13.*t+j)+14.);
+            float d = (p.x-x)/(3.+5.*u);
+            steam += exp(-d*d) * (.13+.07*sin(12.*u-22.*t+j));
+        }
+        return mix(background,vec3(1.,.95,.87),fade*sin(3.14159*u)*steam);
+    }
+    if (eventKind == 3) {
+        vec2 q = p-vec2(846.+249.*t,685.-10.*t+7.*t*t);
+        if (abs(q.x)>18. || abs(q.y)>12.) return background;
+        float head = .55*exp(-dot(q,q)/35.) + .60*(1.-smoothstep(1.,3.4,length(q)));
+        float tail = 1.-smoothstep(1.,3.,length(q+vec2(8.,0.)));
+        return background + fade*(vec3(1.,.78,.37)*head + vec3(.82,.22,.08)*tail);
+    }
+    vec2 q = p - vec2(1098.-478.*t,94.+245.*t);
+    vec2 trail = normalize(vec2(478.,-245.));
+    float along = dot(q, trail);
+    float across = abs(dot(q,vec2(-trail.y,trail.x)));
+    float line = (1.-smoothstep(.2,2.,across)) * step(0.,along)
+               * (1.-smoothstep(0.,max(1.,min(1.,4.*t)*(1.-t)*190.),along));
+    return background + vec3(.95,.94,1.) * fade * (line + .8*exp(-dot(q,q)/12.));
+}
+
 void main() {
     vec3 ink = texture(master, uv).rgb;
     vec3 mask = texture(regions, uv).rgb;
@@ -320,6 +355,6 @@ void main() {
         float hot=smoothstep(.23,.68,max(outside.r,outside.g));
         outside*=1.-.19*night*hot*canopy;
     }
-    if (flight >= 0.) outside = flock(outside);
+    if (eventKind != 0) outside = passingDetail(outside);
     color = vec4(mix(outside,lit,room),1.);
 }

@@ -5,8 +5,8 @@ import { attachWindow } from './window'
 const { draw, dispose, setPainting, loadPainting } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn(), setPainting: vi.fn(), loadPainting: vi.fn(async () => ({})) }))
 vi.mock('./compositor', () => ({
   Compositor: class {
-    draw(sky: { date: Date }, seconds: number, passage: unknown) {
-      draw({ date: sky.date, seconds, ...(passage ? { passage } : {}) })
+    draw(sky: { date: Date }, seconds: number, passage: unknown, particleTime?: number) {
+      draw({ date: sky.date, seconds, ...(passage ? { passage } : {}), ...(particleTime == null ? {} : { particleTime }) })
     }
     setPainting = setPainting
     dispose = dispose
@@ -495,5 +495,21 @@ test('a superseded decode cannot install a hidden preview on reveal', async () =
   expect(setPainting).toHaveBeenLastCalledWith('summer')
   await vi.advanceTimersByTimeAsync(0)
   expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  scene.dispose()
+})
+
+test('particles follow active time, independent of the passing toggle and daylight clock', async () => {
+  const { scene, motion } = await setup()
+  scene.configure({ ...defaultSettings, season: 'winter' })
+  vi.advanceTimersByTime(670)
+  expect(draw.mock.lastCall?.[0].particleTime).toBeCloseTo(.67)
+  scene.configure({ ...defaultSettings, particles: false, passing: true })
+  expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
+  scene.configure({ ...defaultSettings, season: 'original' })
+  expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
+  scene.configure(defaultSettings)
+  motion.matches = true
+  motion.dispatchEvent(new Event('change'))
+  expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
   scene.dispose()
 })

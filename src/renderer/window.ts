@@ -30,6 +30,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   let preview: Date | undefined
   const events = new PassingDetails()
   let phase = 0
+  let particleSeconds = 0
   let previousTick: Sample | undefined
   let lastProbe: Sample | undefined
   let frozen = false
@@ -154,7 +155,9 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       selectPainting(instant, renderer)
     }
     const passage = events.advance(delta, settings.motion && settings.passing, sky)
-    renderer.draw(sky, phase, still ? undefined : passage)
+    const particles = settings.particles && settings.season !== 'original' && !still
+    if (particles) particleSeconds += delta
+    renderer.draw(sky, phase, still ? undefined : passage, particles ? particleSeconds : undefined)
     measure?.record(performance.now() - now.tick)
     schedule(still)
   }

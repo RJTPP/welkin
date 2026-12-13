@@ -14,6 +14,7 @@ export type Settings = {
   fadeOnHover: boolean
   hemisphere: Hemisphere
   season: SeasonChoice
+  particles: boolean
   passing: boolean
   motion: boolean
   opacity: number
@@ -30,6 +31,7 @@ export const defaultSettings: Settings = {
   fadeOnHover: false,
   hemisphere: 'automatic',
   season: 'automatic',
+  particles: true,
   passing: false,
   motion: true,
   opacity: 100,
@@ -85,7 +87,8 @@ export function sanitizeSettings(value: unknown): Settings {
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
   if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
-  const { passing, season, hemisphere } = value as Partial<Settings>
+  const { particles, passing, season, hemisphere } = value as Partial<Settings>
+  if (typeof particles === 'boolean') settings.particles = particles
   if (typeof passing === 'boolean') settings.passing = passing
   if (hemisphere === 'north' || hemisphere === 'south') settings.hemisphere = hemisphere
   if (season === 'original' || season === 'automatic' || (season && seasons.some(s => s === season))) {
@@ -156,10 +159,10 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
   return 'saved'
 }
 
-export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'passing'|'season'|'hemisphere'>
+export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'particles'|'passing'|'season'|'hemisphere'>
 
-export function appearance({ clock, motion, opacity, passing, season, hemisphere }: Settings): Appearance {
-  return { clock, motion, opacity, passing, season, hemisphere }
+export function appearance({ clock, motion, opacity, particles, passing, season, hemisphere }: Settings): Appearance {
+  return { clock, motion, opacity, particles, passing, season, hemisphere }
 }
 
 export async function needsSetup() {

@@ -1,7 +1,7 @@
 # Architecture
 
 The current Tauri shell hosts a Svelte canvas. Two base paintings and a
-material map feed a single full-screen WebGL 2 pass. Visibility and
+material map feed a full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
 recreates GPU resources. The sunset painting is the fallback without WebGL.
 
@@ -167,7 +167,13 @@ defaults for missing fields. Version or schemaVersion markers at the top
 level or inside preferences indicate an unsupported format. Leave those
 preferences alone, including when toggling the clock from the menu.
 
-### Passing details
+### Particles and passing details
+
+[Decorative motion](decisions/010-decorative-motion.md) adds an optional
+instanced particle pass. One season runs at a time, with up to 112
+small quads and no extra drawing timer. Birds fly above the horizon,
+lights cross the bridge at twilight and shooting stars need darkness.
+Steam is possible at any hour with a higher weight in the morning.
 
 The window supplies elapsed active seconds to an optional event scheduler.
 It samples 8–20 minutes of quiet before the first event and after each

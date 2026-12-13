@@ -52,6 +52,7 @@ shasum -a 256 -c SHA256SUMS
 hdiutil verify Welkin_*.dmg
 codesign --verify --deep --strict Welkin.app
 codesign -dv Welkin.app
+codesign -d --entitlements - Welkin.app | plutil -p -
 lipo -archs Welkin.app/Contents/MacOS/welkin
 plutil -p Welkin.app/Contents/Info.plist
 ```
@@ -62,6 +63,12 @@ shows version `0.1.0` and build `2`. Check the full version in About. The DMG na
 version. Record the full commit, tool versions, build Mac, file sizes
 and checksums for each run. Disk image hashes can differ between builds. Inspect the
 mounted contents, metadata and credits separately.
+
+Check that the signed app has
+`com.apple.security.personal-information.location` set to true.
+Hardened Runtime requires this entitlement in addition to the location
+usage descriptions in Info.plist. Test the actual macOS prompt separately
+on a fresh account by choosing **Use my location**.
 
 ## Credits
 

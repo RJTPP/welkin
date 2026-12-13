@@ -2,6 +2,7 @@
 
 import json
 import os
+import plistlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,6 +70,15 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(env["APPLE_SIGNING_IDENTITY"], "-")
             self.assertFalse({"VITE_BENCHMARK", "WELKIN_REHEARSAL_DIR", "APPLE_ID", "RUSTFLAGS"} & env.keys())
             self.assertIn(f"--remap-path-prefix={Path.home()}=", env["CARGO_ENCODED_RUSTFLAGS"])
+
+    def test_signed_location_entitlement(self):
+        key = "com.apple.security.personal-information.location"
+        package.check_location_entitlement(plistlib.dumps({key: True}))
+        with self.assertRaisesRegex(ValueError, "location entitlement"):
+            package.check_location_entitlement(b"")
+        for values in ({}, {key: False}, {key: 1}, {key: "true"}):
+            with self.assertRaisesRegex(ValueError, "location entitlement"):
+                package.check_location_entitlement(plistlib.dumps(values))
 
     def test_location_usage_descriptions(self):
         info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="2",

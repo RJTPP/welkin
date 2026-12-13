@@ -96,6 +96,13 @@ def check_identity(info, version):
         raise ValueError("Missing location usage description")
 
 
+def check_location_entitlement(data):
+    # Inspect the signed app, since a valid source plist can be omitted at signing.
+    entitlements = plistlib.loads(data) if data else {}
+    if entitlements.get("com.apple.security.personal-information.location") is not True:
+        raise ValueError("Missing location entitlement in signed app")
+
+
 def verify(source, app, version):
     # Tauri embeds the frontend, so inspect it before compression as well.
     dist = source / "dist"
@@ -116,6 +123,8 @@ def verify(source, app, version):
     if output("lipo", "-archs", app / "Contents/MacOS/welkin") != "arm64":
         raise ValueError("Expected an Apple silicon app")
     run("codesign", "--verify", "--deep", "--strict", app)
+    check_location_entitlement(subprocess.check_output(
+        ["codesign", "-d", "--entitlements", "-", app]))
     signature = subprocess.check_output(["codesign", "-dv", app], stderr=subprocess.STDOUT)
     if b"Signature=adhoc" not in signature.splitlines():
         raise ValueError("Expected an ad hoc signature")

@@ -124,7 +124,7 @@ def verify(source, app, version):
         raise ValueError("Expected an Apple silicon app")
     run("codesign", "--verify", "--deep", "--strict", app)
     check_location_entitlement(subprocess.check_output(
-        ["codesign", "-d", "--entitlements", "-", app]))
+        ["codesign", "-d", "--xml", "--entitlements", "-", app]))
     signature = subprocess.check_output(["codesign", "-dv", app], stderr=subprocess.STDOUT)
     if b"Signature=adhoc" not in signature.splitlines():
         raise ValueError("Expected an ad hoc signature")

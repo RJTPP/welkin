@@ -25,6 +25,7 @@ pub fn observe(window: &WebviewWindow) -> tauri::Result<()> {
     unsafe extern "C" fn notify(context: *mut c_void, clock: bool) {
         // SAFETY: The observer retains the context until delivery completes.
         let app = unsafe { &*context.cast::<AppHandle>() };
+        crate::tray::sync_window(app);
         if clock {
             let _ = app.emit_to("settings", "welkin:ambient", true);
         }

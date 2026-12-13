@@ -77,6 +77,7 @@ fn reveal(app: &AppHandle) -> tauri::Result<()> {
         window.unminimize()?;
         window.show()?;
         window.set_focus()?;
+        tray::sync_window(app);
     }
     Ok(())
 }
@@ -143,6 +144,7 @@ fn main() {
             shortcuts::bindings,
             shortcuts::capture_binding,
             tray::local_action,
+            tray::preview_menu,
             #[cfg(target_os = "macos")]
             placement::preview_size,
             interaction::interaction_state,
@@ -174,20 +176,30 @@ fn main() {
             interaction::initialize(app.handle(), menu);
             shortcuts::initialize(app.handle());
             window.show()?;
+            tray::sync_window(app.handle());
+            tray::sync_saved(app.handle());
             #[cfg(feature = "benchmark")]
             benchmark::start(app)?;
             Ok(())
         })
         .on_window_event(|window, event| {
-            #[cfg(target_os = "macos")]
-            if matches!(event, WindowEvent::Destroyed) && window.label() == "settings" {
-                location::closed();
-                shortcuts::end_capture();
-                #[cfg(feature = "update-rehearsal")]
-                updates::clear();
-                if let Some(scene) = window.app_handle().get_webview_window("main") {
-                    placement::end_preview(&scene, false);
-                    let _ = scene.emit_to("main", "welkin:preview-end", ());
+            if window.label() == "main"
+                && matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_))
+            {
+                tray::sync_window(window.app_handle());
+            }
+            if window.label() == "settings" && matches!(event, WindowEvent::Destroyed) {
+                tray::sync_saved(window.app_handle());
+                #[cfg(target_os = "macos")]
+                {
+                    location::closed();
+                    shortcuts::end_capture();
+                    #[cfg(feature = "update-rehearsal")]
+                    updates::clear();
+                    if let Some(scene) = window.app_handle().get_webview_window("main") {
+                        placement::end_preview(&scene, false);
+                        let _ = scene.emit_to("main", "welkin:preview-end", ());
+                    }
                 }
             }
             if let WindowEvent::CloseRequested { api, .. } = event
@@ -198,6 +210,7 @@ fn main() {
                     && window.hide().is_ok()
                 {
                     api.prevent_close();
+                    tray::sync_window(window.app_handle());
                 }
             }
         })

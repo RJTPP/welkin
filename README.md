@@ -71,7 +71,7 @@ zone. Daylight can extend through midnight.
   to the app behind it and pauses fading and hover controls.
 - **Bring it back.** Closing the window hides it. Use the sunrise icon in
   the menu bar to show it, open Settings or quit. Choose **Restore
-  interaction** to turn off click-through, even after a restart.
+  Interaction** to turn off click-through, even after a restart.
   If the menu fails to load, click-through stays off and the Dock icon
   brings the window back.
 
@@ -90,9 +90,15 @@ motion and window size. **Apply** (⌘S) keeps Settings open. **Save & Close**
 also closes the window. **Cancel** discards only changes since the last
 successful save. Reduce Motion always takes priority.
 
+Open the sunrise menu to show or hide Welkin. **Window Size** checks the
+matching preset and leaves all three unchecked for a custom size. Pick
+**Show on Hover**, **Always Visible** or **Hidden** under **Clock**.
+A checkmark beside **Keep on Top** means it’s on. With Settings open,
+clock and priority changes edit the draft until you apply or cancel.
+
 Open Settings with **⌘,** while Welkin has focus. Use **⌘1**, **⌘2** or
 **⌘3** for the three window sizes, **⌘K** to cycle the clock and **⌘T**
-to toggle Keep on top. **Shortcuts** offers two optional global commands
+to toggle Keep on Top. **Shortcuts** offers two optional global commands
 for showing or hiding the scene and restoring interaction. Both start
 unassigned.
 

@@ -8,11 +8,11 @@ or [build from source](../README.md#build-from-source).
 ## Verify a download
 
 Download the DMG and `SHA256SUMS` from the same trusted prerelease.
-In the folder containing the two files, run these commands for beta 1.
+In the folder containing the two files, run these commands for Beta 2.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-hdiutil verify Welkin_0.1.0-beta.1_aarch64.dmg
+hdiutil verify Welkin_0.1.0-beta.2_aarch64.dmg
 ```
 
 Stop if either check fails. A matching checksum detects a changed
@@ -57,7 +57,7 @@ plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and numeric Mac versions. For the `0.1.0-beta.2` candidate, Finder
+version of 13.3 and numeric Mac versions. For `0.1.0-beta.2`, Finder
 shows version `0.1.0` and build `2`. Check the full version in About. The DMG name retains the full beta
 version. Record the full commit, tool versions, build Mac, file sizes
 and checksums for each run. Disk image hashes can differ between builds. Inspect the

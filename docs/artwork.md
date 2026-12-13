@@ -91,9 +91,18 @@ and dusk, including the narrow spaces around the lamp and hanging vine.
 
 ## Icon
 
-The application icon is an original vector drawing. Generate the macOS
-and PNG variants from `src-tauri/icons/window.svg` with `pnpm tauri icon`
-in a temporary output directory and copy the two icon files back.
+The [Welkin icon](../src-tauri/icons/welkin.svg) frames the setting sun
+between two ridges. The Mac app uses `icon.icns`. The About panel and
+README share `icon.png`.
+
+To regenerate both files from the vector drawing, run these commands
+from the repository root after installing dependencies.
+
+```sh
+out=$(mktemp -d)
+pnpm tauri icon src-tauri/icons/welkin.svg --output "$out"
+cp "$out/icon.icns" "$out/icon.png" src-tauri/icons/
+```
 
 ## Holiday decorations
 

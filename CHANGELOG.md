@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Welkin’s new icon shows the setting sun between two ridges above a lake.
+
 ## 0.1.0-beta.3 · Private beta preview
 
 - Choose a fixed season, Automatic or Original in Appearance. New profiles

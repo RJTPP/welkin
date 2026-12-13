@@ -33,7 +33,8 @@ of your desktop and glance over to see how late it’s getting.
 
 [Beta 3](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.3) targets
 Apple silicon Macs running macOS 13.3 or later. Tested on macOS 27.2.1 only.
-While the beta is private, sign in to GitHub with an account that has access.
+While the beta is private, sign in with a GitHub account that has access.
+You can also [build from source](#build-from-source).
 
 Download the [Mac disk image (16.9 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/Welkin_0.1.0-beta.3_aarch64.dmg)
 and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/SHA256SUMS)
@@ -62,8 +63,7 @@ Only make an exception if you trust the source and verified the download.
 3. Follow the prompts to confirm **Open** or enter your Mac password.
 
 The option appears for about an hour after you try to open the app.
-The exception applies only to Welkin. You can also
-[build from source](#build-from-source).
+The exception applies only to Welkin.
 
 See Apple’s [guide to Mac security alerts](https://support.apple.com/en-us/102445)
 and [app exceptions](https://support.apple.com/guide/mac-help/mh40617/mac).

@@ -34,9 +34,9 @@ export const defaultSettings: Settings = {
   hemisphere: 'automatic',
   season: 'automatic',
   particles: true,
-  christmas: false,
-  lunarNewYear: false,
-  passing: false,
+  christmas: true,
+  lunarNewYear: true,
+  passing: true,
   motion: true,
   opacity: 100,
 }

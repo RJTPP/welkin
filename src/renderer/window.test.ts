@@ -436,7 +436,7 @@ test('turning details off even while hidden resets a nearly complete wait', asyn
     vi.advanceTimersByTime(479000)
     doc.hidden = true
     doc.dispatchEvent(new Event('visibilitychange'))
-    scene.configure(defaultSettings)
+    scene.configure({ ...enabled, passing: false })
     scene.configure(enabled)
     doc.hidden = false
     doc.dispatchEvent(new Event('visibilitychange'))

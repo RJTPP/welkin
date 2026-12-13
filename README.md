@@ -116,15 +116,19 @@ unless your saved latitude is south of the equator. You can choose either
 hemisphere without sharing a location.
 
 **Seasonal particles** add spring petals, summer fireflies after daylight
-fades, autumn leaves or winter snow. **Passing details** are off by default.
-Turn them on to occasionally see birds, steam, bridge lights or a shooting
-star. Allow 8–20 minutes of visible, active animation between appearances.
+fades, autumn leaves or winter snow. **Passing details** occasionally bring birds,
+steam, bridge lights or a shooting star into view.
+Allow 8–20 minutes of visible, active animation between appearances.
 Pausing animation or using Reduce Motion keeps the sky on time.
 
 **Christmas** adds a miniature tree from December 20 through 26.
 **Lunar New Year** adds a lantern and a red envelope for the three days
-before and after the holiday and the day itself (2026–2036). Both choices
-start off, work with Original and follow the sky’s local date offline.
+before and after the holiday and the day itself (2026–2036). Both work
+with Original and follow the sky’s local date offline.
+
+Passing details and both holidays start enabled on new installations
+and Beta 2 upgrades. Turn off any of them separately in **Appearance**.
+Welkin keeps your saved choices and respects Reduce Motion.
 
 ## Privacy
 

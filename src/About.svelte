@@ -95,7 +95,7 @@
   <img src={icon} width="56" height="56" alt=""/>
   <div>
     <h2>Welkin</h2>
-    {#if version}<small>{version} · Build {build} · {enabled ? 'Local rehearsal' : 'Private beta'}</small>{/if}
+    {#if version}<small>{version} · Build {build}{enabled ? ' · Local rehearsal' : ''}</small>{/if}
   </div>
 </header>
 {#if enabled}
@@ -112,7 +112,7 @@
     <button type="button" onclick={() => run(!!offer)}>{offer ? 'Download update' : 'Check for Updates'}</button>
   {/if}
 {:else if version}
-  <p>In-app updates are off for this beta. To update, quit Welkin and replace it with the new copy from the disk image.</p>
+  <p>Updates are manual. Follow the verification and upgrade steps in the release notes before replacing Welkin.</p>
 {/if}
 <p role="status">{status}</p>
 <button type="button" onclick={() => invoke('open_releases').catch(() => { status = 'Visit github.com/RJTPP/welkin/releases in your browser.' })}>Open releases in browser ↗</button>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Welkin</title>
+  <desc id="desc">A navy window framing a warm sun setting between mountain ridges over a dark lake.</desc>
+  <defs>
+    <clipPath id="window">
+      <rect x="66" y="66" width="380" height="380" rx="80"/>
+    </clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#233C7D"/>
+      <stop offset=".53" stop-color="#7779BE"/>
+      <stop offset=".91" stop-color="#FFB79C"/>
+    </linearGradient>
+    <radialGradient id="reflection" gradientUnits="userSpaceOnUse"
+                    cx="0" cy="0" r="1" gradientTransform="translate(256 323) scale(157 55)">
+      <stop stop-color="#FFC99F" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#FFC99F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="47" y="47" width="418" height="418" rx="102" fill="#172240"/>
+  <g clip-path="url(#window)">
+    <path fill="url(#sky)" d="M66 66h380v259H66z"/>
+    <circle cx="256" cy="258" r="57" fill="#FFF0CA"/>
+
+    <path fill="#665694" d="M66 250
+      C93 242 118 219 134 223
+      C154 228 171 254 193 264
+      S237 298 260 298
+      C299 298 319 264 344 256
+      C369 248 387 228 401 231
+      Q414 234 446 252V330H66Z"/>
+    <path fill="#353B76" d="M66 261
+      C103 267 119 282 147 284
+      S207 307 248 315
+      C294 310 321 284 350 280
+      S407 253 446 264V330H66Z"/>
+    <path fill="#172453" d="M66 292
+      C125 294 176 317 258 320
+      C338 316 391 296 446 300V344H66Z"/>
+
+    <path fill="#293461" d="M66 336Q256 308 446 336V446H66Z"/>
+    <path fill="url(#reflection)" d="M66 336Q256 308 446 336V446H66Z"/>
+  </g>
+</svg>

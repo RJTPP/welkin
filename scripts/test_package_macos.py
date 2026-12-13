@@ -38,7 +38,11 @@ class PackageTests(unittest.TestCase):
         (native / "Cargo.toml").write_text("[package]\n" + fields)
         lock = native / "Cargo.lock"
         lock.write_text("[[package]]\n" + fields)
-        self.assertEqual(package.check_version(self.root), "1.2.3")
+        with self.assertRaisesRegex(ValueError, "bundleVersion"):
+            package.check_version(self.root)
+        config = {"version": "1.2.3", "bundle": {"macOS": {"bundleVersion": "5"}}}
+        (native / "tauri.conf.json").write_text(json.dumps(config))
+        self.assertEqual(package.check_version(self.root), ("1.2.3", "5"))
         lock.write_text("[[package]]\n" + fields.replace("1.2.3", "1.2.2"))
         with self.assertRaises(ValueError):
             package.check_version(self.root)
@@ -98,6 +102,11 @@ class PackageTests(unittest.TestCase):
                     NSLocationUsageDescription="Daylight",
                     NSLocationWhenInUseUsageDescription="Daylight")
         package.check_identity(info, "0.1.0-beta.3")
+        stable = dict(info, CFBundleVersion="4", CFBundleShortVersionString="1.0.0")
+        package.check_identity(stable, "1.0.0", "4")
+        for key, wrong in (("CFBundleVersion", "3"), ("CFBundleShortVersionString", "0.1.0")):
+            with self.assertRaisesRegex(ValueError, "versions"):
+                package.check_identity({**stable, key: wrong}, "1.0.0", "4")
         for value in (None, False, 1, "true"):
             with self.assertRaisesRegex(ValueError, "reduced location accuracy"):
                 package.check_identity({**info, "NSLocationDefaultAccuracyReduced": value}, "0.1.0-beta.3")
@@ -105,6 +114,16 @@ class PackageTests(unittest.TestCase):
             for invalid in (None, " ", 123):
                 with self.assertRaisesRegex(ValueError, "location usage"):
                     package.check_identity({**info, key: invalid}, "0.1.0-beta.3")
+
+    def test_stable_mac_versions(self):
+        self.assertEqual(package.mac_versions("1.0.0", "4"), ("1.0.0", "4"))
+        self.assertEqual(package.mac_versions("1.0.1", "5"), ("1.0.1", "5"))
+        for invalid in (None, 4, True, "", "0", "01", "4.1", "-1", " 4"):
+            with self.assertRaises(ValueError):
+                package.mac_versions("1.0.0", invalid)
+        for version in ("1.0", "01.0.0", "1.00.0", "1.0.0-rc.1", "1.0.0+4", "0.1.0-beta.3"):
+            with self.assertRaises(ValueError):
+                package.mac_versions(version, "4")
 
     def test_numeric_mac_versions(self):
         self.assertEqual(package.mac_versions("1.2.3-beta.12"), ("1.2.3", "12"))

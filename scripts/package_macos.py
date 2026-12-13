@@ -94,6 +94,8 @@ def check_identity(info, version):
     usage = ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription")
     if not all(isinstance(info.get(key), str) and info[key].strip() for key in usage):
         raise ValueError("Missing location usage description")
+    if info.get("NSLocationDefaultAccuracyReduced") is not True:
+        raise ValueError("Expected reduced location accuracy by default")
 
 
 def check_location_entitlement(data):

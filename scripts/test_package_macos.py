@@ -83,9 +83,13 @@ class PackageTests(unittest.TestCase):
     def test_location_usage_descriptions(self):
         info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="2",
                     CFBundleShortVersionString="0.1.0", LSMinimumSystemVersion="13.3",
+                    NSLocationDefaultAccuracyReduced=True,
                     NSLocationUsageDescription="Daylight",
                     NSLocationWhenInUseUsageDescription="Daylight")
         package.check_identity(info, "0.1.0-beta.2")
+        for value in (None, False, 1, "true"):
+            with self.assertRaisesRegex(ValueError, "reduced location accuracy"):
+                package.check_identity({**info, "NSLocationDefaultAccuracyReduced": value}, "0.1.0-beta.2")
         for key in ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription"):
             for invalid in (None, " ", 123):
                 with self.assertRaisesRegex(ValueError, "location usage"):

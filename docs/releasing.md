@@ -68,7 +68,11 @@ Check that the signed app has
 `com.apple.security.personal-information.location` set to true.
 Hardened Runtime requires this entitlement in addition to the location
 usage descriptions in Info.plist. Test the actual macOS prompt separately
-on a fresh account by choosing **Use my location**.
+on a fresh account by choosing **Use approximate location**. Confirm that
+`NSLocationDefaultAccuracyReduced` is true in the bundled Info.plist.
+Check that a new lookup shows at most one decimal place per coordinate
+and that it persists after applying and reopening Settings. An existing
+permission decision may let the lookup finish without another prompt.
 
 ## Credits
 

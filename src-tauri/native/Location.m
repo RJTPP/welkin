@@ -104,7 +104,7 @@ int welkin_location(int action, uint32_t token, double *lat, double *lon) {
         current.status = Permission;
         current.token = token;
         current.manager = [CLLocationManager new];
-        current.manager.desiredAccuracy = kCLLocationAccuracyKilometer;
+        current.manager.desiredAccuracy = kCLLocationAccuracyReduced;
         current.manager.delegate = current;
         [NSNotificationCenter.defaultCenter addObserver:current selector:@selector(activated:)
             name:NSApplicationDidBecomeActiveNotification object:NSApp];

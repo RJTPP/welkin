@@ -1,6 +1,6 @@
 # Install and update Welkin on Mac
 
-Welkin targets Apple silicon. The app carries an ad hoc signature
+Welkin targets Apple silicon Macs running macOS 13.3 or later. The app carries an ad hoc signature
 without an Apple Developer ID.
 The disk image is unsigned. Neither has Apple notarization. macOS may
 block a downloaded copy. See the [first-launch instructions](../README.md#open-welkin-for-the-first-time)
@@ -43,7 +43,9 @@ Stop if macOS reports damage or malware. See [Apple’s guidance](https://suppor
 ## Upgrade, roll back or remove
 
 In About, open Releases to check for a new version. Download and
-[verify both files](#verify-a-download). Welkin has no automatic updater. Before an upgrade, disable **Open at
+[verify both files](#verify-a-download). Welkin has no automatic updater.
+
+Before an upgrade, disable **Open at
 login**, quit from the menu bar and keep a copy of the previous working
 app. Back up `~/Library/Application Support/app.welkin.desktop/` privately.
 The `settings.json` file can contain rounded coordinates and the selected

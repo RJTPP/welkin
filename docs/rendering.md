@@ -1,7 +1,7 @@
 # How Welkin turns a sunset into a full day
 
 Look at the cup. In the morning its shadow falls to the right. By evening
-it points left. The cup itself stays exactly where the illustrator put it.
+it points left. The cup itself stays exactly where it appears in the painting.
 
 | 06:15 · Morning | 17:45 · Evening |
 | --- | --- |
@@ -11,7 +11,7 @@ The sun is already in the [source painting](../public/master-02.png).
 So are its reflection and the cup shadow. Moving a bright disc across a
 tinted copy would give the room two light sources. Welkin first softens
 those clues to the original hour, then lights the scene again in WebGL 2.
-All the paintings ship with the app. No image generation runs on the Mac.
+All the paintings ship with the app. The app needs no AI model at runtime.
 
 ## One frame, three inputs
 

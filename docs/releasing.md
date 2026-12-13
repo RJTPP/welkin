@@ -86,7 +86,7 @@ published archives omit a license. Verify the source links for MPL code.
 3. Enable **Click-through**, hide and choose **Restore Interaction**.
    Confirm the window accepts a drag. Quit from the menu bar and reopen
    to check the saved clock, placement and interaction. Try Reduce Motion
-   and a real sleep and wake. See the [device checks](../CONTRIBUTING.md#check-window-behavior-on-mac).
+   and a real sleep and wake. See the [device checks](testing.md#check-window-behavior-on-mac).
 4. Test location permission separately, only if you want to share a
    location with Welkin. Check that entering coordinates or both daylight
    times works when permission is declined.
@@ -116,7 +116,7 @@ when testing replacement, rollback and removal.
    the tagged first-launch instructions. Download both assets and compare
    them with the originals before publishing.
 5. Publish as a stable release after approval. Check the latest release,
-   tag target and downloaded bytes again before updating the README with
+   tag target and downloaded bytes again before updating the README and installation guide with
    direct links, size and checksums. Keep the tag on the packaged commit.
 
 ## Before wider distribution

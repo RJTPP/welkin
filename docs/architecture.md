@@ -195,5 +195,5 @@ only the date values. Extend the table and its boundary tests together.
 
 The compositor rasterizes [room details](artwork.md#holiday-decorations)
 once when activated and draws small premultiplied textures after steam.
-The tree uses 117 KiB and the lantern and envelope together use 220 KiB.
+The tree uses 117 KiB and the lantern and envelope together use 275 KiB.
 An unavailable layer is skipped. No additional timer or request is needed.

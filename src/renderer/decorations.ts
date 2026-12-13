@@ -57,9 +57,10 @@ function tree(c: Brush) {
 }
 
 function lantern(c: Brush) {
-  c.translate(1393, 175)
+  // Keep the cap below the hover controls even at 240 × 160.
+  c.translate(1393, 266)
   c.fillStyle = '#50232a'
-  c.fillRect(-1, -164, 2, 130)
+  c.fillRect(-1, -255, 2, 221)
   glow(c, 0, 0, 78, '#ff7d2770')
   shape(c, '#99272a', 'M-1 33H1V50L6 82L-6 80L-1 50Z')
   oval(c, '#ffb844', 0, 49, 3, 4)
@@ -103,7 +104,7 @@ function envelope(c: Brush) {
 export const decorations: Record<Holiday, Detail[]> = {
   christmas: [{ x: 516, y: 764, width: 144, height: 208, paint: tree }],
   lunarNewYear: [
-    { x: 1312, y: 0, width: 160, height: 272, paint: lantern },
+    { x: 1312, y: 0, width: 160, height: 360, paint: lantern },
     { x: 516, y: 854, width: 160, height: 80, paint: envelope },
   ],
 }

@@ -2,9 +2,8 @@
 
 The beta targets Apple silicon. The app carries an ad hoc signature.
 The disk image is unsigned. Neither has Apple notarization. macOS may
-block a downloaded copy. If that happens, keep your security settings
-in place and [build from source](../README.md#build-from-source).
-See [Apple’s guidance](https://support.apple.com/en-us/102445).
+block a downloaded copy. See the [first-launch instructions](../README.md#open-welkin-for-the-first-time)
+or [build from source](../README.md#build-from-source).
 
 ## Verify a download
 
@@ -137,6 +136,8 @@ separate and can be cleared in the browser's site data.
 3. Create a draft GitHub prerelease for `v0.1.0-beta.2` at that commit.
    Attach only the matching DMG and `SHA256SUMS`. Include the ad hoc
    signature warning, hardware limits and outstanding tests in the notes.
+   Link to the tagged README’s first-launch instructions using the full
+   GitHub URL so the link works from the release page.
 4. Check repository visibility and tester access before publication.
    Test the downloaded files on a separate Mac. Record any launch block
    and keep the source build available.

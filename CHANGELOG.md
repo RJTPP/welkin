@@ -33,10 +33,12 @@
 
 Apple silicon only, targeting macOS 13.3. The app has an ad hoc signature
 and the disk image is unsigned. Neither is notarized. macOS may block a
-downloaded copy. Keep security settings enabled. Before wider distribution,
-verify the oldest supported system, real location consent, login startup,
-global keys across apps, sleep and wake, external displays and a workday
-on battery and power.
+downloaded copy. See [first-launch instructions](README.md#open-welkin-for-the-first-time)
+for the app-specific exception and warnings that mean you should stop.
+
+Before wider distribution, verify the oldest supported system, real
+location consent, login startup, global keys across apps, sleep and wake,
+external displays and a workday on battery and power.
 
 ## 0.1.0-beta.1 · Private beta preview
 

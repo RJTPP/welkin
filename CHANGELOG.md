@@ -7,7 +7,6 @@
 - About shows the installed version and build. Updates remain manual.
   See [installation](README.md#install-on-mac) and
   [upgrade and rollback](docs/releasing.md#upgrade-roll-back-or-remove).
-
 - Welkin’s new icon shows the setting sun between two ridges above a lake.
 
 ## 0.1.0-beta.3 · Private beta preview

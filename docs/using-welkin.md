@@ -1,6 +1,6 @@
 # Using Welkin
 
-[Install on Mac](../README.md#install-on-mac) · [Window controls](#on-your-desktop) ·
+[Install on Mac](installation.md) · [Window controls](#on-your-desktop) ·
 [Shortcuts](#settings-and-shortcuts) · [Seasons](#seasons-and-small-details) ·
 [Location](#location-and-privacy)
 
@@ -113,5 +113,5 @@ previously saved coordinates keep up to two decimal places. To replace
 an older fix, run another lookup and choose **Apply**. Coordinates stay
 on your Mac. Choose **Clear coordinates** and **Apply** to remove
 them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
-private. The [installation guide](releasing.md) covers backups,
-login startup and removal.
+private. The [installation guide](installation.md) covers backups,
+updates and removal.

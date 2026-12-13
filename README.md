@@ -36,9 +36,9 @@ Welkin targets Apple silicon Macs running macOS 13.3 or later. See the
 
 1. Download [Welkin 1.0.0 (DMG, 17.7 MB)](https://github.com/RJTPP/welkin/releases/download/v1.0.0/Welkin_1.0.0_aarch64.dmg)
    and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.0.0/SHA256SUMS).
-   [Verify the download](docs/releasing.md#verify-a-download). Stop if either check fails.
+   [Verify the download](docs/installation.md#verify-a-download). Stop if either check fails.
 2. If you’re upgrading, turn off **Open at login** if enabled, quit Welkin
-   and [back up the app and its settings](docs/releasing.md#upgrade-roll-back-or-remove).
+   and [back up the app and its settings](docs/installation.md#upgrade-roll-back-or-remove).
 3. Open the disk image, drag **Welkin.app** to **Applications** and eject the image.
 
 ### Open Welkin for the first time
@@ -69,6 +69,13 @@ Prefer to skip the exception? [Build Welkin from source](#build-from-source).
 
 See the [illustrated guide](docs/using-welkin.md) for shortcuts, clock modes,
 Reduce Motion and [seasonal details](docs/using-welkin.md#seasons-and-small-details).
+
+## How it works
+
+The sunset painting already contains a sun, a river reflection and a cup
+shadow. Welkin uses WebGL 2 to redraw all three as the day passes.
+[See how the renderer lights the scene](docs/rendering.md), from the
+first material map to the last glint on the water.
 
 ## Privacy
 
@@ -115,15 +122,14 @@ Preview settings stay in the browser. The desktop app omits these controls.
 
 ## Project guide
 
-- [Vision](docs/vision.md) · [Design principles](docs/design-principles.md) · [Roadmap](docs/roadmap.md)
-- [Architecture](docs/architecture.md) · [Decision records](docs/decisions/README.md) · [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
+[Documentation index](docs/README.md) · [Architecture](docs/architecture.md) ·
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 ## License and artwork
 
 Welkin’s code and artwork share the [MIT license](LICENSE). The
 paintings were generated with OpenAI ImageGen. See [Artwork](docs/artwork.md)
-for their origins and how the renderer lights the scene.
+for their origins and capture details.
 
 The packaged app includes [third-party notices](docs/releasing.md#credits)
 inside its bundle. Dependencies retain their own licenses.

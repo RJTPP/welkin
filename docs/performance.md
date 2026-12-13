@@ -1,0 +1,97 @@
+# Rendering performance
+
+## When Welkin draws
+
+Clouds, glints and stars share a ten-minute cycle. The drawing timer
+waits 67 ms between animated frames or 250 ms on battery. Reduce Motion
+and idle pause this cycle and keep live lighting on minute boundaries.
+A fixed preview with motion paused needs no drawing timer. A hidden
+document or lost context stops drawing and polling. On return, the
+renderer samples the current time and skips missed frames.
+
+On Mac the scene requests battery, idle and full window occlusion flags
+every 15 seconds while active. macOS provides an aggregate inactivity
+duration. After five minutes the scene counts as idle. While idle or
+fully covered, it checks for a return every three seconds. Reported
+occlusion stops drawing. No input events are collected. A failed query
+keeps the previous flags. Before the first successful sample the default
+is active on external power. A WebKit reveal clears stale occlusion.
+
+The Mac window also sends [lifecycle hints](decisions/005-lifecycle.md).
+An occlusion change requests a fresh snapshot. Waking or adjusting the
+system clock or zone also invalidates the sky and refreshes the clock.
+These hints can arrive before or after the browser visibility event.
+The hidden document stays suspended until WebKit reports it visible.
+
+## Texture storage
+
+The [compositor](../src/renderer/compositor.ts) uploads the sunset,
+daylight and material map as 1536 × 1024 RGBA8 textures. Each uses
+6 MiB (1536 × 1024 × 4 bytes). The three base textures use 18 MiB.
+Spring, Autumn or Winter adds one more 6 MiB texture while selected.
+These figures exclude decoration textures, intermediate images,
+framebuffers and WebKit overhead.
+
+## Example measurements
+
+Three complete trials of the 1.0 candidate (commit `7740faa`) ran on
+an Apple silicon Mac with macOS 27.2.1, a 960 × 640 backing buffer and
+18 MiB of base textures. A run with an extra visibility transition was
+discarded and repeated. These numbers describe that setup only.
+
+| Metric | Median | Range |
+| --- | ---: | ---: |
+| Animated draws per second | 14.377 | 14.313–14.501 |
+| CPU submission time per animated draw | 0.297 ms | 0.233–0.302 ms |
+| Draws while hidden for about 15 seconds | 0 | 0–0 |
+| Draws per second after reveal | 14.463 | 14.317–14.493 |
+
+A draw here means one submitted scene frame. The GPU can still be
+working after the CPU returns. These trials cannot establish workday
+battery use or physical sleep and wake behavior.
+
+## Desktop benchmark
+
+On macOS, close other Welkin instances and run the opt-in release build.
+
+```sh
+VITE_BENCHMARK=1 pnpm tauri build --no-bundle --features benchmark
+src-tauri/target/release/welkin
+```
+
+Keep the window visible. The benchmark ignores the idle flag and still
+honors Reduce Motion, battery and occlusion. It requests nine seconds of animation
+and nine of stillness, hides at 18 seconds and restores at 33 seconds.
+Quit after the final report at about 42 seconds. Visibility events split
+the samples. Check for unexpected occlusion and note whether Reduce Motion
+was enabled. Keep the same display scale when comparing runs.
+
+Reports count draw submissions, elapsed time, CPU submission duration and
+base texture bytes. These exclude GPU execution time and framebuffer storage.
+Use Activity Monitor to inspect the app and WebKit processes separately.
+Rebuild without the environment flag and feature for regular use.
+
+Compare several trials under the same conditions. Use the actual
+`hidden` and `visible` events for the boundaries. The native and web
+clocks start at different times, so `end-static` can fall inside the
+hidden interval. Add the elapsed times and draw counts of any pieces
+of that interval. Discard interrupted trials with additional visibility
+changes. A still interval may include the minute update.
+
+Save each trial's complete standard output separately. Run three or more
+trials per build under the same power, display and visibility conditions.
+
+```sh
+python3 scripts/summarize_benchmark.py trial-1.log trial-2.log trial-3.log
+```
+
+The summary shows medians and ranges. It rejects incomplete visibility
+sequences and flags draws reported during the hidden interval. Keep a
+locked or sleeping display separate from a visible trial. A zero draw
+count throughout an obscured session cannot establish the visible rate.
+For a workday check use the ordinary app with the benchmark disabled.
+Record host and WebKit memory separately after startup settles, after
+repeatedly using Settings and after wake. Track display, idle and power
+transitions with their timestamps. Compare the same scene size and motion
+preference. Keep synthetic timer and visibility tests separate from device
+observations.

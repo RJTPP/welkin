@@ -1,37 +1,12 @@
-# Welkin for Mac
+# Packaging Welkin for Mac
 
-Welkin targets Apple silicon. The app carries an ad hoc signature
-without an Apple Developer ID.
-The disk image is unsigned. Neither has Apple notarization. macOS may
-block a downloaded copy. See the [first-launch instructions](../README.md#open-welkin-for-the-first-time)
-or [build from source](../README.md#build-from-source).
+For an existing download, follow the [Mac installation guide](installation.md).
+This guide covers building, testing and publishing a release.
 
 ## Verify a download
 
-Download [Welkin 1.0.0](https://github.com/RJTPP/welkin/releases/download/v1.0.0/Welkin_1.0.0_aarch64.dmg)
-and its [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.0.0/SHA256SUMS).
-For [other releases](https://github.com/RJTPP/welkin/releases), use both files
-from the same release and substitute the exact DMG filename below.
-
-Open Terminal in the folder containing both files and run both checks.
-
-```sh
-shasum -a 256 -c SHA256SUMS
-hdiutil verify Welkin_1.0.0_aarch64.dmg
-```
-
-**Stop if either check fails.** For 1.0.0, the disk image is 17,728,115 bytes
-and the checksum file contains this line.
-
-```text
-1f03b55885255b3383c4a9cde40e5a372cbaa90bb12e34819d66834b722cee70  Welkin_1.0.0_aarch64.dmg
-```
-
-A matching checksum detects a changed
-download. It cannot establish the publisher’s identity. If both checks
-succeed, follow the [installation instructions](../README.md#install-on-mac).
-If macOS can’t verify the app, use **Open Anyway** only for a copy you trust.
-Stop if macOS reports damage or malware. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+[Check the SHA-256 checksum and disk image](installation.md#verify-a-download)
+before installing a downloaded copy.
 
 ## Build and verify
 
@@ -111,7 +86,7 @@ published archives omit a license. Verify the source links for MPL code.
 3. Enable **Click-through**, hide and choose **Restore Interaction**.
    Confirm the window accepts a drag. Quit from the menu bar and reopen
    to check the saved clock, placement and interaction. Try Reduce Motion
-   and a real sleep and wake. See the [device checks](../CONTRIBUTING.md#check-window-behavior-on-mac).
+   and a real sleep and wake. See the [device checks](testing.md#check-window-behavior-on-mac).
 4. Test location permission separately, only if you want to share a
    location with Welkin. Check that entering coordinates or both daylight
    times works when permission is declined.
@@ -122,28 +97,8 @@ published archives omit a license. Verify the source links for MPL code.
 
 ## Upgrade, roll back or remove
 
-Welkin has no automatic updater. Before an upgrade, disable **Open at
-login**, quit from the menu bar and keep a copy of the previous working
-app. Back up `~/Library/Application Support/app.welkin.desktop/` privately.
-The `settings.json` file can contain rounded coordinates and the selected
-time zone. The `interaction.json` file holds click-through. The optional
-`shortcuts.json` file stores global key assignments. macOS manages
-window placement separately.
-
-Replace the app in the same location and check the saved preferences.
-When upgrading from Beta 2, check that **Original** is selected. Verify
-the clock and daylight schedule before changing the season. Beta 2 may
-discard newer appearance choices when it saves preferences.
-
-If the new copy fails, quit it, put the previous app back and restore
-its matching backup while Welkin is closed. Keep the newer settings
-aside. Check that the previous app opens before re-enabling startup.
-
-To uninstall, disable startup, quit and move the app to the Trash.
-To also remove saved coordinates and app preferences, move the Welkin
-support folder above to the Trash after checking the path. A private
-backup will still contain its own copy. Browser preview preferences are
-separate and can be cleared in the browser's site data.
+Follow the [backup and recovery steps](installation.md#upgrade-roll-back-or-remove)
+when testing replacement, rollback and removal.
 
 ## Prepare a stable release
 
@@ -161,7 +116,7 @@ separate and can be cleared in the browser's site data.
    the tagged first-launch instructions. Download both assets and compare
    them with the originals before publishing.
 5. Publish as a stable release after approval. Check the latest release,
-   tag target and downloaded bytes again before updating the README with
+   tag target and downloaded bytes again before updating the README and installation guide with
    direct links, size and checksums. Keep the tag on the packaged commit.
 
 ## Before wider distribution

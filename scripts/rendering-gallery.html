@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Welkin rendering figures</title>
+<style>
+  body { max-width: 64rem; margin: 2rem auto; padding: 0 1rem; background: #11172a; color: ivory; font: 1rem system-ui }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem }
+  a { color: #fed095 }
+  canvas { display: block; width: 100%; margin-bottom: .5rem }
+</style>
+<h1>Rendering figures</h1>
+<p role="status">Drawing June 29, 2026 in UTC…</p>
+<main></main>
+<script type="module">
+  import { Compositor } from '../src/renderer/compositor.ts'
+  import { loadPaintings, loadPainting, materialMap } from '../src/scene/painting.ts'
+  import { skyAt } from '../src/scene/time.ts'
+  import { defaultSettings } from '../src/settings.ts'
+
+  const status = document.querySelector('[role=status]')
+  function figure(name, label, source, crop = [0, 0, 1536, 1024], width = 720) {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = width * crop[3] / crop[2]
+    canvas.getContext('2d').drawImage(source, ...crop, 0, 0, width, canvas.height)
+    const format = name === 'regions' ? 'png' : 'webp'
+    const link = document.createElement('a')
+    link.href = canvas.toDataURL('image/' + format, .92)
+    if (!link.href.startsWith('data:image/' + format + ';')) throw Error('Use a browser with WebP export')
+    link.download = name + '.' + format
+    link.append(canvas, label)
+    document.querySelector('main').append(link)
+  }
+
+  async function render() {
+    const paintings = await loadPaintings()
+    figure('source', 'Original sunset', paintings.master)
+    figure('regions', 'Material map', materialMap())
+    const canvas = document.createElement('canvas')
+    canvas.width = 1536
+    canvas.height = 1024
+    const renderer = new Compositor(canvas, paintings)
+    const settings = { ...defaultSettings, timeZone: 'UTC' }
+    const draw = (time, seconds = 0) => renderer.draw(
+      skyAt(new Date('2026-06-29T' + time + ':00Z'), settings), seconds)
+    try {
+      for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+        const image = season === 'summer' ? undefined : await loadPainting('/' + season + '.png')
+        renderer.setPainting(season, image)
+        draw('12:00')
+        figure(season, season + ' at noon', canvas)
+        if (season === 'spring') {
+          const vine = [1196, 0, 340, 400]
+          figure('vine', 'Spring lighting', canvas, vine, 340)
+          // Diagnostic only. Hold the pixels fixed and bypass seasonal shading.
+          renderer.setPainting('original', image)
+          draw('12:00')
+          figure('control', 'Spring with Original lighting', canvas, vine, 340)
+        }
+      }
+      renderer.setPainting('original')
+      for (const seconds of [0, 150]) {
+        draw('12:00', seconds)
+        figure('clouds-' + seconds, 'Noon at ' + seconds + ' seconds', canvas, [300, 200, 900, 450], 600)
+      }
+    } finally {
+      renderer.dispose()
+    }
+    status.textContent = 'Select a figure to download it. All captures use June 29, 2026 UTC.'
+  }
+  render().catch(error => { status.textContent = error.message; console.error(error) })
+</script>
+</html>

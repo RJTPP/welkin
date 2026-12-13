@@ -53,8 +53,15 @@ Test the three menu sizes, a free resize, snap and detach, then relaunch.
 Inspect all four corners over light and dark backgrounds. Check keyboard
 focus and all three clock modes. Enable hover fading and move from the
 artwork to Settings. With click-through enabled, check the window behind
-the scene receives clicks. Hide Welkin and choose **Restore interaction**
+the scene receives clicks. Hide Welkin and choose **Restore Interaction**
 from its menu bar. Confirm the scene reappears and can be dragged again.
+
+Check the Show/Hide label after closing the scene and using a global
+shortcut. Verify that a custom size clears all preset checks. Re-select
+the active clock mode, cycle with ⌘K and toggle Keep on Top with ⌘T.
+Repeat with Settings open and check that Cancel restores the saved
+checkmarks while Apply keeps the edits. Restore Interaction should be
+disabled in the menu once the window accepts clicks.
 
 Use a separate test profile for location and launch-at-login checks.
 Keep real coordinates, account details and desktop contents out of captures.

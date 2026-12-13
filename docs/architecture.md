@@ -135,8 +135,12 @@ observations.
 ### Keyboard commands
 
 The focused webview sends named commands to the same dispatcher as the
-menu. Clock and Keep on top modify an open Settings draft. With Settings
-closed, the native dispatcher updates just the selected field. Quit goes
+menu. Clock and Keep on Top modify an open Settings draft. The editor
+sends only the clock mode and window priority to update the checkmarks.
+Closing Settings restores the saved checks. With Settings closed, the
+native dispatcher updates just the selected field. Size checks follow
+the AppKit frame in points, including during a preview. Window events
+refresh the menu without a polling timer. Quit goes
 through the Settings close decision when the editor is open.
 
 Only Rust calls the Tauri global shortcut plugin. It registers up to two

@@ -68,6 +68,7 @@ fn apply(app: &AppHandle, enabled: bool) -> Result<(), String> {
         .set_ignore_cursor_events(enabled)
         .map_err(|_| "Could not change click-through.")?;
     state.enabled.store(enabled, Ordering::Relaxed);
+    crate::tray::sync_interaction(app, enabled);
     Ok(())
 }
 

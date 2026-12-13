@@ -94,7 +94,7 @@ published archives omit a license. Verify the source links for MPL code.
    scene and no location prompt. Show the clock, open Settings and save a
    manual schedule. Try the three sizes in the menu bar, hide the scene,
    then choose **Show Welkin**.
-3. Enable **Click-through**, hide and choose **Restore interaction**.
+3. Enable **Click-through**, hide and choose **Restore Interaction**.
    Confirm the window accepts a drag. Quit from the menu bar and reopen
    to check the saved clock, placement and interaction. Try Reduce Motion
    and a real sleep and wake. See the [device checks](../CONTRIBUTING.md#check-window-behavior-on-mac).

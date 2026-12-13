@@ -43,11 +43,25 @@
   let quitting = $state(false)
   const editedKeys = $derived(bindings.some((key,i) => key !== originalKeys[i]))
 
+  // Native check items toggle on click, even if the active mode is selected
+  // again or a modal dialog prevents a change. Reassert the current draft.
+  let menuRevision = $state(0)
+  $effect(() => {
+    void menuRevision
+    if (native && !loading && !closing) {
+      void invoke('preview_menu', { clock: draft.clock, top: draft.alwaysOnTop }).catch(() => undefined)
+    }
+  })
+
   function changeCommand(action: string) {
+    menuRevision++
     if (saving || installing || updateDialog?.open || readOnly || closing || loading || welcome || confirmClose?.open) return
     if (action === 'clock') {
       section = 'Appearance'
       draft.clock = draft.clock === 'hover' ? 'always' : draft.clock === 'always' ? 'hidden' : 'hover'
+    } else if (action === 'clock-hover' || action === 'clock-always' || action === 'clock-hidden') {
+      section = 'Appearance'
+      draft.clock = action === 'clock-hover' ? 'hover' : action === 'clock-always' ? 'always' : 'hidden'
     } else if (action === 'top') {
       section = 'Window'
       draft.alwaysOnTop = !draft.alwaysOnTop
@@ -567,9 +581,9 @@
         {:else if pendingInteraction && !clickThrough}
           Click-through is off for now. Save to keep it off after restart.
         {:else if clickThrough}
-          Hover actions and fading pause. Choose <strong>Restore interaction</strong> in the Welkin menu bar to use the window again.
+          Hover actions and fading pause. Choose <strong>Restore Interaction</strong> in the Welkin menu bar to use the window again.
         {:else}
-          Send clicks to the app behind Welkin. Use <strong>Restore interaction</strong> in the menu bar to undo.
+          Send clicks to the app behind Welkin. Use <strong>Restore Interaction</strong> in the menu bar to undo.
         {/if}
       </p>
 

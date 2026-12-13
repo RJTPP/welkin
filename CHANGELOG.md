@@ -17,6 +17,9 @@
 
 ### Window controls and upgrades
 
+- Show or hide Welkin with one menu command. Choose a size or clock mode
+  from a checked submenu. **Restore Interaction** is available in the
+  menu while click-through is on.
 - Use **⌘1**, **⌘2** and **⌘3** for window sizes, **⌘K** for the clock
   and **⌘T** for Keep on top. Optionally assign global shortcuts for
   Show or hide and Restore interaction. Both start off.

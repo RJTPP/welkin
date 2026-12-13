@@ -51,7 +51,7 @@ These [browser captures](docs/artwork.md) show the smallest window size,
 you add coordinates.
 
 **Follow your local sky.** In Settings, enter coordinates or choose
-**Use my location** once. The sun and moon follow that place until you
+**Use approximate location** once. The sun and moon follow that place until you
 update it, even if you travel. The clock follows your Mac unless you
 choose a fixed time zone.
 
@@ -71,7 +71,7 @@ zone. Daylight can extend through midnight.
   to the app behind it and pauses fading and hover controls.
 - **Bring it back.** Closing the window hides it. Use the sunrise icon in
   the menu bar to show it, open Settings or quit. Choose **Restore
-  interaction** to turn off click-through, even after a restart.
+  Interaction** to turn off click-through, even after a restart.
   If the menu fails to load, click-through stays off and the Dock icon
   brings the window back.
 
@@ -81,14 +81,46 @@ motion pauses while the sky and clock still update each minute. After
 sleep, the scene catches up to the current time. Without WebGL 2, the
 clock continues over a still sunset.
 
+## Settings in the Beta 2 candidate
+
+Keep the default hours, enter a location manually or choose a one-time
+lookup at first launch. **General** shows the daylight schedule for your
+clock zone. In **Appearance** and **Window**, preview the clock, opacity,
+motion and window size. **Apply** (⌘S) keeps Settings open. **Save & Close**
+also closes the window. **Cancel** discards only changes since the last
+successful save. Reduce Motion always takes priority.
+
+Open the sunrise menu to show or hide Welkin. **Window Size** checks the
+matching preset and leaves all three unchecked for a custom size. Pick
+**Show on Hover**, **Always Visible** or **Hidden** under **Clock**.
+A checkmark beside **Keep on Top** means it’s on. With Settings open,
+clock and priority changes edit the draft until you apply or cancel.
+
+Open Settings with **⌘,** while Welkin has focus. Use **⌘1**, **⌘2** or
+**⌘3** for the three window sizes, **⌘K** to cycle the clock and **⌘T**
+to toggle Keep on Top. **Shortcuts** offers two optional global commands
+for showing or hiding the scene and restoring interaction. Both start
+unassigned.
+
+**About** shows the installed version and opens the releases page in your
+browser on request. Private builds make no automatic update checks.
+The download above is still Beta 1. To try the candidate,
+[build from source](#build-from-source).
+
 ## Privacy
 
-The sky works offline. Only **Use my location** asks macOS Location
+The sky works offline. Only the location button asks macOS Location
 Services for a one-time fix. You can decline and still use all the manual
-controls.
+controls. In the Beta 2 candidate, choose **Cancel request** to stop waiting
+without losing other edits. Entering coordinates also stops a pending
+lookup. If a request times out after 30 seconds, check Location Services
+in System Settings or enter the daylight hours manually.
 
-Welkin rounds coordinates to two decimal places and stores them on your
-Mac when you save. Choose **Clear coordinates** and **Save** to remove
+In Beta 2, Welkin requests reduced accuracy and rounds each new lookup
+to one decimal place before it reaches Settings. Manual entries and
+previously saved coordinates keep up to two decimal places. To replace
+an older fix, run another lookup and choose **Apply**. Coordinates stay
+on your Mac. Choose **Clear coordinates** and **Apply** to remove
 them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
 private. The [installation guide](docs/releasing.md) covers backups,
 login startup and removal.
@@ -104,11 +136,33 @@ has access to this repository.
 
 Download the [Mac disk image (9.3 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/Welkin_0.1.0-beta.1_aarch64.dmg)
 and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/SHA256SUMS)
-into the same folder. Follow the [verification and installation steps](docs/releasing.md#verify-a-download).
+into the same folder. [Verify the download](docs/releasing.md#verify-a-download)
+before opening the disk image. Stop if either check fails.
 
-**The beta app has an ad hoc signature.** It has no Developer ID
-signature or Apple notarization. macOS may block the downloaded app.
-Keep your security settings in place. You can build from source below.
+### Open Welkin for the first time
+
+Open the disk image, drag **Welkin.app** to **Applications**, then eject
+the disk image. Open Welkin from Applications.
+
+> [!IMPORTANT]
+> Welkin is ad hoc signed. It lacks a Developer ID signature and Apple notarization.
+> macOS may say it can’t check Welkin for malicious software. If macOS
+> says the app is damaged or will harm your Mac, **stop**.
+
+If macOS can’t verify Welkin, dismiss the alert. Choose **Done** if shown.
+Only make an exception if you trust the source and verified the download.
+
+1. Open **System Settings → Privacy & Security** and scroll to **Security**.
+2. Find Welkin and click **Open Anyway**. On some versions, click **Open**
+   first, then **Open Anyway**.
+3. Follow the prompts to confirm **Open** or enter your Mac password.
+
+The option appears for about an hour after you try to open the app.
+The exception applies only to Welkin. You can also
+[build from source](#build-from-source).
+
+See Apple’s [guide to Mac security alerts](https://support.apple.com/en-us/102445)
+and [app exceptions](https://support.apple.com/guide/mac-help/mh40617/mac).
 
 ## Build from source
 

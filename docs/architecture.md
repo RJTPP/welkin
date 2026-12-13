@@ -81,6 +81,11 @@ scene usable for the current session. Settings flags any pending write
 and retries on the next save. Focus and pointer entry refresh the mode
 if the scene missed a recovery notification.
 
+The daylight summary follows the selected calendar zone and refreshes on
+wake, clock changes and minute boundaries while visible. Near polar
+transitions it refines the daily high and low points so a pair of crossings
+in one minute can still appear in Settings.
+
 ## Desktop benchmark
 
 On macOS, close other Welkin instances and run the opt-in release build.
@@ -108,3 +113,50 @@ clocks start at different times, so `end-static` can fall inside the
 hidden interval. Add the elapsed times and draw counts of any pieces
 of that interval. Discard interrupted trials with additional visibility
 changes. A still interval may include the minute update.
+
+Save each trial's complete standard output separately. Run three or more
+trials per build under the same power, display and visibility conditions.
+
+```sh
+python3 scripts/summarize_benchmark.py trial-1.log trial-2.log trial-3.log
+```
+
+The summary shows medians and ranges. It rejects incomplete visibility
+sequences and flags draws reported during the hidden interval. Keep a
+locked or sleeping display separate from a visible trial. A zero draw
+count throughout an obscured session cannot establish the visible rate.
+For a workday check use the ordinary app with the benchmark disabled.
+Record host and WebKit memory separately after startup settles, after
+repeatedly using Settings and after wake. Track display, idle and power
+transitions with their timestamps. Compare the same scene size and motion
+preference. Keep synthetic timer and visibility tests separate from device
+observations.
+
+### Keyboard commands
+
+The focused webview sends named commands to the same dispatcher as the
+menu. Clock and Keep on Top modify an open Settings draft. The editor
+sends only the clock mode and window priority to update the checkmarks.
+Closing Settings restores the saved checks. With Settings closed, the
+native dispatcher updates just the selected field. Size checks follow
+the AppKit frame in points, including during a preview. Window events
+refresh the menu without a polling timer. Quit goes
+through the Settings close decision when the editor is open.
+
+Only Rust calls the Tauri global shortcut plugin. It registers up to two
+explicit Control + Command combinations for Show or hide and Restore
+interaction. Both start empty. The native event handler ignores repeated
+presses until release. Settings stores applied bindings in shortcuts.json.
+A conflict on launch leaves the menu usable and is shown in Shortcuts.
+
+### Version and updates
+
+About reads the Cargo version from Tauri's runtime package information.
+The packaging script separately maps the Mac plist to a numeric release
+and build. The ordinary build omits the updater. A separate, local-only
+[rehearsal](decisions/008-updates.md) exercises signed updates on demand.
+
+The preferences format remains compatible with Beta 1. Readers supply
+defaults for missing fields. Version or schemaVersion markers at the top
+level or inside preferences indicate an unsupported format. Leave those
+preferences alone, including when toggling the clock from the menu.

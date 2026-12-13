@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.1.0-beta.2 · Unreleased candidate
+
+### Daylight and Settings
+
+- Skip setup, enter your daylight hours or choose **Use approximate location**.
+  Welkin asks for location only when you request it. Cancel a pending
+  lookup or enter coordinates manually. A stalled lookup times out after
+  30 seconds. The signed app now includes the Location entitlement
+  required by Hardened Runtime. New lookups request reduced accuracy and
+  round coordinates to one decimal place before displaying or saving them.
+- See sunrise, sunset and the active time zone in General. Preview the
+  clock, opacity, motion and size directly on the scene.
+- **Apply** or **⌘S** keeps Settings open. **Save & Close** also closes the
+  window. Cancel discards edits since the last successful Apply.
+
+### Window controls and upgrades
+
+- Show or hide Welkin with one menu command. Choose a size or clock mode
+  from a checked submenu. **Restore Interaction** is available in the
+  menu while click-through is on.
+- Use **⌘1**, **⌘2** and **⌘3** for window sizes, **⌘K** for the clock
+  and **⌘T** for Keep on top. Optionally assign global shortcuts for
+  Show or hide and Restore interaction. Both start off.
+- Find the installed version and manual releases in About. Private
+  packages have no in-app delivery. Keep the previous app and a private
+  settings backup before [replacing it manually](docs/releasing.md#upgrade-roll-back-or-remove).
+- Existing Beta 1 preferences remain compatible. Settings files with
+  unrecognized version markers are left untouched.
+
+### Testing limits
+
+Apple silicon only, targeting macOS 13.3. The app has an ad hoc signature
+and the disk image is unsigned. Neither is notarized. macOS may block a
+downloaded copy. See [first-launch instructions](README.md#open-welkin-for-the-first-time)
+for the app-specific exception and warnings that mean you should stop.
+
+Before wider distribution, verify the oldest supported system, real
+location consent, login startup, global keys across apps, sleep and wake,
+external displays and a workday on battery and power.
+
 ## 0.1.0-beta.1 · Private beta preview
 
 Welkin follows the day in a small illustrated window on your Mac.

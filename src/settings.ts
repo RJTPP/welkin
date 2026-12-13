@@ -1,4 +1,4 @@
-import { isTauri } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { emit } from '@tauri-apps/api/event'
 import { LazyStore } from '@tauri-apps/plugin-store'
 
@@ -11,6 +11,8 @@ export type Settings = {
   clock: 'hidden' | 'hover' | 'always'
   alwaysOnTop: boolean
   fadeOnHover: boolean
+  motion: boolean
+  opacity: number
 }
 
 export const defaultSettings: Settings = {
@@ -22,6 +24,8 @@ export const defaultSettings: Settings = {
   clock: 'hover',
   alwaysOnTop: true,
   fadeOnHover: false,
+  motion: true,
+  opacity: 100,
 }
 
 function validZone(zone: unknown): zone is string {
@@ -61,7 +65,7 @@ export function validateSettings(input: Settings): string {
 export function sanitizeSettings(value: unknown): Settings {
   const settings = { ...defaultSettings }
   if (!value || typeof value !== 'object') return settings
-  const { latitude, longitude, timeZone, sunrise, sunset, clock, alwaysOnTop, fadeOnHover } = value as Partial<Settings>
+  const { latitude, longitude, timeZone, sunrise, sunset, clock, alwaysOnTop, fadeOnHover, motion, opacity } = value as Partial<Settings>
   if (validCoordinate(latitude, 90) && validCoordinate(longitude, 180)) {
     settings.latitude = Number(latitude.toFixed(2))
     settings.longitude = Number(longitude.toFixed(2))
@@ -74,16 +78,30 @@ export function sanitizeSettings(value: unknown): Settings {
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
   if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
+  if (typeof motion === 'boolean') settings.motion = motion
+  if (typeof opacity === 'number' && Number.isInteger(opacity) && opacity >= 40 && opacity <= 100) settings.opacity = opacity
   return settings
 }
 
 const store = new LazyStore('settings.json', { autoSave: false, defaults: {} })
 const previewKey = 'welkin.preferences'
 
+export class NewerSettings extends Error {
+  constructor() { super('These settings are unreadable or need a newer version of Welkin. Your data is unchanged.') }
+}
+
+async function checkFormat() {
+  if (isTauri() && !(await invoke<boolean>('preferences_supported'))) {
+    throw new NewerSettings()
+  }
+}
+
 export async function readSettings(): Promise<Settings> {
+  await checkFormat()
   const value = isTauri()
     ? await store.get('preferences')
     : JSON.parse(localStorage.getItem(previewKey) ?? 'null')
+  if (value && typeof value === 'object' && ('schemaVersion' in value || 'version' in value)) throw new NewerSettings()
   return sanitizeSettings(value)
 }
 
@@ -108,7 +126,35 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
       return 'refresh-needed'
     }
   } else {
+    try {
+      await readSettings()
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+    }
     localStorage.setItem(previewKey, JSON.stringify(value))
   }
   return 'saved'
+}
+
+export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'>
+
+export function appearance({ clock, motion, opacity }: Settings): Appearance {
+  return { clock, motion, opacity }
+}
+
+export async function needsSetup() {
+  await checkFormat()
+  return isTauri() && await store.get('preferences') == null && !(await store.get('setupComplete'))
+}
+
+export async function completeSetup() {
+  if (!isTauri()) return
+  await checkFormat()
+  await store.set('setupComplete', true)
+  try {
+    await store.save()
+  } catch (error) {
+    await store.set('setupComplete', false)
+    throw error
+  }
 }

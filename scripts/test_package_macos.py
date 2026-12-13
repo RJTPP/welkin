@@ -2,6 +2,7 @@
 
 import json
 import os
+import plistlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,30 +45,55 @@ class PackageTests(unittest.TestCase):
             package.check_files(self.root, {"scene", "extra", "alias"})
 
     def test_development_markers(self):
-        for marker in (b"report_benchmark", b"Preview date", os.fsencode(Path.home())):
+        for marker in (b"report_benchmark", b"Preview date", b"127.0.0.1:17432",
+                       b"app.welkin.rehearsal.", os.fsencode(Path.home())):
             (self.root / "scene").write_bytes(b"prefix\0" + marker)
             with self.assertRaises(ValueError):
                 package.check_files(self.root, {"scene"})
 
-    @patch.dict(os.environ, {"VITE_BENCHMARK": "1", "APPLE_SIGNING_IDENTITY": "example",
+    @patch.dict(os.environ, {"VITE_BENCHMARK": "1", "WELKIN_REHEARSAL_DIR": "test", "APPLE_SIGNING_IDENTITY": "example",
                              "APPLE_ID": "example", "RUSTFLAGS": "example"})
     @patch.object(package.notices, "generate")
     @patch.object(package, "run")
     def test_build_is_local_and_locked(self, run, generate):
-        package.build(self.root, "0.1.0-beta.1")
+        package.build(self.root, "0.1.0-beta.2")
         install, build = run.call_args_list
         generate.assert_called_once_with(self.root, install.kwargs["env"])
         config = json.loads(build.args[build.args.index("--config") + 1])
         self.assertEqual(config["version"], "0.1.0")
-        self.assertEqual(config["bundle"]["macOS"]["bundleVersion"], "1")
+        self.assertEqual(config["bundle"]["macOS"]["bundleVersion"], "2")
         self.assertEqual(config["bundle"]["resources"], {"credits/": "credits/"})
         self.assertIn("--frozen-lockfile", install.args)
         self.assertEqual(build.args[-2:], ("--", "--locked"))
         for call in (install, build):
             env = call.kwargs["env"]
             self.assertEqual(env["APPLE_SIGNING_IDENTITY"], "-")
-            self.assertFalse({"VITE_BENCHMARK", "APPLE_ID", "RUSTFLAGS"} & env.keys())
+            self.assertFalse({"VITE_BENCHMARK", "WELKIN_REHEARSAL_DIR", "APPLE_ID", "RUSTFLAGS"} & env.keys())
             self.assertIn(f"--remap-path-prefix={Path.home()}=", env["CARGO_ENCODED_RUSTFLAGS"])
+
+    def test_signed_location_entitlement(self):
+        key = "com.apple.security.personal-information.location"
+        package.check_location_entitlement(plistlib.dumps({key: True}))
+        with self.assertRaisesRegex(ValueError, "location entitlement"):
+            package.check_location_entitlement(b"")
+        for values in ({}, {key: False}, {key: 1}, {key: "true"}):
+            with self.assertRaisesRegex(ValueError, "location entitlement"):
+                package.check_location_entitlement(plistlib.dumps(values))
+
+    def test_location_usage_descriptions(self):
+        info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="2",
+                    CFBundleShortVersionString="0.1.0", LSMinimumSystemVersion="13.3",
+                    NSLocationDefaultAccuracyReduced=True,
+                    NSLocationUsageDescription="Daylight",
+                    NSLocationWhenInUseUsageDescription="Daylight")
+        package.check_identity(info, "0.1.0-beta.2")
+        for value in (None, False, 1, "true"):
+            with self.assertRaisesRegex(ValueError, "reduced location accuracy"):
+                package.check_identity({**info, "NSLocationDefaultAccuracyReduced": value}, "0.1.0-beta.2")
+        for key in ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription"):
+            for invalid in (None, " ", 123):
+                with self.assertRaisesRegex(ValueError, "location usage"):
+                    package.check_identity({**info, key: invalid}, "0.1.0-beta.2")
 
     def test_numeric_mac_versions(self):
         self.assertEqual(package.mac_versions("1.2.3-beta.12"), ("1.2.3", "12"))

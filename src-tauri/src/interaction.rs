@@ -58,7 +58,9 @@ fn apply(app: &AppHandle, enabled: bool) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let native = crate::frame::native(&scene).map_err(|_| "Could not access the scene.")?;
-        native.setAlphaValue(1.);
+        if enabled {
+            native.setAlphaValue(1.);
+        }
         native.setIgnoresMouseEvents(enabled);
     }
     #[cfg(not(target_os = "macos"))]
@@ -66,6 +68,7 @@ fn apply(app: &AppHandle, enabled: bool) -> Result<(), String> {
         .set_ignore_cursor_events(enabled)
         .map_err(|_| "Could not change click-through.")?;
     state.enabled.store(enabled, Ordering::Relaxed);
+    crate::tray::sync_interaction(app, enabled);
     Ok(())
 }
 
@@ -89,7 +92,7 @@ fn change(app: &AppHandle, enabled: bool) -> Result<(), String> {
     app.state::<Interaction>()
         .pending
         .store(result.is_err(), Ordering::Relaxed);
-    let _ = app.emit("welkin:interaction", ());
+    let _ = app.emit_to("main", "welkin:interaction", ());
     result.map_err(|_| "Interaction restored, but the change could not be saved.".into())
 }
 
@@ -105,6 +108,7 @@ pub fn restore(app: &AppHandle) -> tauri::Result<()> {
         eprintln!("{message}");
         let _ = app.emit_to("main", "welkin:interaction-error", message);
     }
+    let _ = app.emit_to("settings", "welkin:interaction-restored", ());
     crate::reveal(app)
 }
 
@@ -133,7 +137,7 @@ pub async fn set_click_through(window: WebviewWindow, enabled: bool) -> Result<(
 }
 
 #[tauri::command]
-pub fn set_faded(window: WebviewWindow, faded: bool) -> Result<(), String> {
+pub fn set_faded(window: WebviewWindow, faded: bool, opacity: u8) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Only the scene can fade.".into());
     }
@@ -144,13 +148,15 @@ pub fn set_faded(window: WebviewWindow, faded: bool) -> Result<(), String> {
             .run_on_main_thread(move || {
                 if let Ok(native) = crate::frame::native(&scene) {
                     let fade = faded && !native.ignoresMouseEvents() && !native.inLiveResize();
-                    native.setAlphaValue(if fade { 0.42 } else { 1. });
+                    native.setAlphaValue(
+                        f64::from(opacity.clamp(40, 100)) / 100. * if fade { 0.42 } else { 1. },
+                    );
                 }
             })
             .map_err(|_| "Could not fade the scene.")?;
     }
     #[cfg(not(target_os = "macos"))]
-    let _ = faded;
+    let _ = (faded, opacity);
     Ok(())
 }
 

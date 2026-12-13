@@ -2,9 +2,8 @@
 
 The beta targets Apple silicon. The app carries an ad hoc signature.
 The disk image is unsigned. Neither has Apple notarization. macOS may
-block a downloaded copy. If that happens, keep your security settings
-in place and [build from source](../README.md#build-from-source).
-See [Apple’s guidance](https://support.apple.com/en-us/102445).
+block a downloaded copy. See the [first-launch instructions](../README.md#open-welkin-for-the-first-time)
+or [build from source](../README.md#build-from-source).
 
 ## Verify a download
 
@@ -52,16 +51,27 @@ shasum -a 256 -c SHA256SUMS
 hdiutil verify Welkin_*.dmg
 codesign --verify --deep --strict Welkin.app
 codesign -dv Welkin.app
+codesign -d --xml --entitlements - Welkin.app | plutil -p -
 lipo -archs Welkin.app/Contents/MacOS/welkin
 plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and numeric Mac versions. For `0.1.0-beta.1`, Finder
-shows version `0.1.0` and build `1`. The DMG name retains the full beta
+version of 13.3 and numeric Mac versions. For the `0.1.0-beta.2` candidate, Finder
+shows version `0.1.0` and build `2`. Check the full version in About. The DMG name retains the full beta
 version. Record the full commit, tool versions, build Mac, file sizes
 and checksums for each run. Disk image hashes can differ between builds. Inspect the
 mounted contents, metadata and credits separately.
+
+Check that the signed app has
+`com.apple.security.personal-information.location` set to true.
+Hardened Runtime requires this entitlement in addition to the location
+usage descriptions in Info.plist. Test the actual macOS prompt separately
+on a fresh account by choosing **Use approximate location**. Confirm that
+`NSLocationDefaultAccuracyReduced` is true in the bundled Info.plist.
+Check that a new lookup shows at most one decimal place per coordinate
+and that it persists after applying and reopening Settings. An existing
+permission decision may let the lookup finish without another prompt.
 
 ## Credits
 
@@ -83,7 +93,7 @@ published archives omit a license. Verify the source links for MPL code.
    scene and no location prompt. Show the clock, open Settings and save a
    manual schedule. Try the three sizes in the menu bar, hide the scene,
    then choose **Show Welkin**.
-3. Enable **Click-through**, hide and choose **Restore interaction**.
+3. Enable **Click-through**, hide and choose **Restore Interaction**.
    Confirm the window accepts a drag. Quit from the menu bar and reopen
    to check the saved clock, placement and interaction. Try Reduce Motion
    and a real sleep and wake. See the [device checks](../CONTRIBUTING.md#check-window-behavior-on-mac).
@@ -101,7 +111,8 @@ Welkin has no automatic updater. Before an upgrade, disable **Open at
 login**, quit from the menu bar and keep a copy of the previous working
 app. Back up `~/Library/Application Support/app.welkin.desktop/` privately.
 The `settings.json` file can contain rounded coordinates and the selected
-time zone. The `interaction.json` file holds click-through. macOS manages
+time zone. The `interaction.json` file holds click-through. The optional
+`shortcuts.json` file stores global key assignments. macOS manages
 window placement separately.
 
 Replace the app in the same location and check the saved preferences.
@@ -122,12 +133,17 @@ separate and can be cleared in the browser's site data.
 2. After the approved merge to `main`, wait for CI and rerun the full
    local checks. Build from that exact clean commit. Verify the DMG,
    inspect the mounted app and test installation on a separate account.
-3. Create a draft GitHub prerelease for `v0.1.0-beta.1` at that commit.
+3. Create a draft GitHub prerelease for `v0.1.0-beta.2` at that commit.
    Attach only the matching DMG and `SHA256SUMS`. Include the ad hoc
    signature warning, hardware limits and outstanding tests in the notes.
+   Link to the tagged README’s first-launch instructions using the full
+   GitHub URL so the link works from the release page.
 4. Check repository visibility and tester access before publication.
    Test the downloaded files on a separate Mac. Record any launch block
    and keep the source build available.
+5. After publication, verify the tag, checksum and downloaded bytes.
+   Only then update the README download, file size, release and checksum
+   links together. Update the download verification example above.
 
 ## Before wider distribution
 
@@ -137,3 +153,39 @@ Record limitations. Follow Apple’s [Mac distribution guidance](https://develop
 for Developer ID signing and notarization in a separate distribution
 build. Repeat installation, upgrade, rollback and removal on a clean Mac.
 Regenerate checksums after the last change.
+
+## Local update rehearsal
+
+Use an isolated Mac profile and a disposable build directory. Keep the
+ordinary package command and every real install outside the experiment.
+
+1. Prepare two clean source copies with synthetic versions such as
+   `0.9.0-beta.2` and `0.9.0-beta.10`. Align manifest and lock versions.
+   Generate a temporary key pair with `pnpm tauri signer generate` outside
+   the source tree. Use only its public key in the test build.
+2. Build each with `pnpm tauri build --features update-rehearsal --bundles app`.
+   Set the compile-time variable `WELKIN_REHEARSAL_DIR` to the same fresh
+   absolute directory under `/private/tmp`. Supply a temporary Tauri config
+   with `--config`. Use a unique identifier starting with
+   `app.welkin.rehearsal.`, numeric version and Mac build as in the packaging
+   script. Set `plugins.updater.pubkey`, `requireSignedVersion` and
+   `dangerousInsecureTransportProtocol` under the updater configuration.
+   Both booleans must be true for this loopback exercise.
+3. Copy the older Welkin.app into the test directory. Archive the newer
+   Welkin.app as the single top-level entry of Welkin.app.tar.gz. Sign
+   the archive with the disposable key and the full version using
+   `pnpm tauri signer sign --app-version 0.9.0-beta.10`.
+4. Serve only latest.json and Welkin.app.tar.gz at
+   `http://127.0.0.1:17432/`. Use Tauri static metadata with version,
+   notes and a darwin-aarch64 entry under platforms containing the exact
+   archive URL and signature. Start the older copy and check Settings →
+   About. Expect no requests until Check for Updates.
+5. Test older and equal versions, missing targets, redirects, interrupted
+   downloads, a signed incomplete bundle, a wrong signature, changed archive and mismatched signed
+   version. Check the executable digest after every rejected update.
+   Repeat with a valid feed. Check progress and cancellation, dirty
+   drafts and write failures. Confirm installation, verify the signature
+   and preferences after restart, then check again for the current result.
+   Shut down the feed and dispose of the test keys.
+
+See the [update decision](decisions/008-updates.md) before planning public delivery.

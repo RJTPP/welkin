@@ -52,7 +52,7 @@ shasum -a 256 -c SHA256SUMS
 hdiutil verify Welkin_*.dmg
 codesign --verify --deep --strict Welkin.app
 codesign -dv Welkin.app
-codesign -d --entitlements - Welkin.app | plutil -p -
+codesign -d --xml --entitlements - Welkin.app | plutil -p -
 lipo -archs Welkin.app/Contents/MacOS/welkin
 plutil -p Welkin.app/Contents/Info.plist
 ```

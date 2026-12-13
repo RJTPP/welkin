@@ -20,7 +20,7 @@ will block a downloaded copy.
 
 Use a manually published private prerelease with an unsigned disk image,
 an ad hoc signed app and a SHA-256 checksum for the image. Keep the
-[installation warning and source build](../../README.md#mac-beta) visible.
+[installation warning and source build](../../README.md#install-on-mac) visible.
 Build from the approved commit. Generate notices from the installed
 dependencies and Rust toolchain before signing so they travel with the app.
 

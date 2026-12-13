@@ -1,6 +1,6 @@
 # Using Welkin
 
-[Install the Mac beta](../README.md#mac-beta) · [Window controls](#on-your-desktop) ·
+[Install on Mac](../README.md#install-on-mac) · [Window controls](#on-your-desktop) ·
 [Shortcuts](#settings-and-shortcuts) · [Seasons](#seasons-and-small-details) ·
 [Location](#location-and-privacy)
 

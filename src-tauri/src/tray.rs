@@ -221,7 +221,7 @@ fn change_preference(app: &tauri::AppHandle, action: &str) -> Result<(), ()> {
         if store.get("setupComplete").and_then(|v| v.as_bool()) == Some(true) {
             serde_json::json!({"season": "original"})
         } else {
-            serde_json::json!({"season": "automatic"})
+            serde_json::json!({"season": "automatic", "setupPending": true})
         }
     });
     edit_preference(&mut next, action);

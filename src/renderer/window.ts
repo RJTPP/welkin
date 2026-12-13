@@ -211,6 +211,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   return {
     ambientChanged,
     configure(next: Settings) {
+      if (!next.passing || !next.motion) events.disable()
       settings = next
       lastSecond = NaN
       redraw()

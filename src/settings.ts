@@ -122,15 +122,16 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
   if (error) throw new Error(error)
   const value = sanitizeSettings(settings)
   if (isTauri()) {
-    await readSettings()
-    const previous = await store.get('preferences')
+    const baseline = await readSettings()
+    const previous = await store.get('preferences') ?? {
+      ...baseline, setupPending: await needsSetup(),
+    }
     try {
       await store.set('preferences', value)
       await store.save()
     } catch (error) {
       // Store can flush its in-memory values again when the app exits.
-      if (previous === undefined) await store.delete('preferences')
-      else await store.set('preferences', previous)
+      await store.set('preferences', previous)
       throw error
     }
     // Notify the main window without broadcasting coordinates.
@@ -158,19 +159,15 @@ export function appearance({ clock, motion, opacity, passing }: Settings): Appea
 
 export async function needsSetup() {
   await checkFormat()
-  return isTauri() && await store.get('preferences') == null && !(await store.get('setupComplete'))
+  if (!isTauri() || await store.get('setupComplete')) return false
+  const preferences = await store.get<{ setupPending?: boolean }>('preferences')
+  return preferences == null || preferences.setupPending === true
 }
 
 export async function completeSetup() {
   if (!isTauri()) return
   if (!(await needsSetup())) return
-  try {
-    await store.set('preferences', { ...defaultSettings })
-    await store.set('setupComplete', true)
-    await store.save()
-  } catch (error) {
-    await store.delete('preferences')
-    await store.delete('setupComplete')
-    throw error
-  }
+  // A menu-only write may already contain a clock or window preference.
+  // The normal save path clears the transient setupPending flag.
+  await saveSettings(await readSettings())
 }

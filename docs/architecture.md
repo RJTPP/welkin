@@ -36,7 +36,7 @@ document or lost context stops drawing and polling. On return, the
 renderer samples the current time and skips missed frames.
 
 Each compositor owns its WebGL state. Motion frames within a second
-share a read-only sky sample. Only the two motion uniforms change on
+share a read-only sky sample. Only motion and event uniforms change on
 those frames. Settings, clock changes and new instants replace the sky
 sample. A new context starts with empty caches. The viewport follows
 the drawing buffer size, including after a change of display scale.

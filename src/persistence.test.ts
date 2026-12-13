@@ -13,7 +13,6 @@ vi.mock('@tauri-apps/plugin-store', () => ({
       if (key === 'preferences') mock.stored = value
       else mock.complete = !!value
     }
-    async delete(key: string) { await this.set(key, undefined) }
     save = mock.save
   },
 }))
@@ -60,4 +59,12 @@ test('fresh skip remembers Automatic and failed skip permits retry', async () =>
   expect((await readSettings()).season).toBe('automatic')
   await saveSettings({ ...defaultSettings, passing: true })
   expect((await readSettings()).passing).toBe(true)
+})
+
+test('a fresh menu edit still offers setup and survives skipping it', async () => {
+  mock.stored = { season: 'automatic', setupPending: true, clock: 'always' }
+  expect(await needsSetup()).toBe(true)
+  await completeSetup()
+  expect(await needsSetup()).toBe(false)
+  expect(await readSettings()).toMatchObject({ season: 'automatic', clock: 'always' })
 })

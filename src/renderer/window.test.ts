@@ -425,3 +425,24 @@ test('a hidden window interrupts the flock without skipping the quiet interval',
     vi.restoreAllMocks()
   }
 })
+
+test('turning details off even while hidden resets a nearly complete wait', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  try {
+    const { scene, doc } = await setup()
+    const enabled = { ...defaultSettings, passing: true }
+    scene.configure(enabled)
+    vi.advanceTimersByTime(479000)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    scene.configure(defaultSettings)
+    scene.configure(enabled)
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(2000)
+    expect(draw.mock.lastCall?.[0].passage).toBeUndefined()
+    scene.dispose()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})

@@ -15,14 +15,18 @@ export class PassingDetails {
     this.remaining = 480 + 720 * this.random()
   }
 
+  disable() {
+    this.enabled = false
+    this.active = undefined
+  }
+
   interrupt() {
     if (this.active) this.wait()
   }
 
   advance(seconds: number, enabled: boolean, light: Light): Passage | undefined {
     if (!enabled) {
-      this.active = undefined
-      this.enabled = false
+      this.disable()
       return
     }
     if (!this.enabled) {

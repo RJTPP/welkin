@@ -36,7 +36,8 @@ Welkin targets Apple silicon Macs running macOS 13.3 or later. See the
 
 1. Download the **DMG** and **SHA256SUMS** from the same release.
    [Verify the download](docs/releasing.md#verify-a-download). Stop if either check fails.
-2. If you’re upgrading, quit Welkin and [back up the app and its settings](docs/releasing.md#upgrade-roll-back-or-remove).
+2. If you’re upgrading, turn off **Open at login** if enabled, quit Welkin
+   and [back up the app and its settings](docs/releasing.md#upgrade-roll-back-or-remove).
 3. Open the disk image, drag **Welkin.app** to **Applications** and eject the image.
 
 ### Open Welkin for the first time

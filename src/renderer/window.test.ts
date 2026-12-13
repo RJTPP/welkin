@@ -17,10 +17,10 @@ vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date, elevation: 60 
 
 const active = { battery: false, idle: false, occluded: false }
 
-async function setup(reduced = false, invoke?: () => Promise<typeof active>) {
+async function setup(reduced = false, invoke?: () => Promise<typeof active>, start = '2026-04-21T12:00:00Z') {
   vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
   vi.stubGlobal('isTauri', !!invoke)
-  vi.setSystemTime(new Date('2026-04-21T12:00:00Z'))
+  vi.setSystemTime(new Date(start))
   const motion = Object.assign(new EventTarget(), { matches: reduced })
   const doc = Object.assign(new EventTarget(), { hidden: false })
   const canvas = Object.assign(new EventTarget(), {
@@ -531,5 +531,16 @@ test.each(['original', 'automatic'] as const)('still room tracks local holidays 
     scene.ambientChanged(true)
     expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
   }
+  scene.dispose()
+})
+
+test('a holiday first frame waits for saved choices before decorating', async () => {
+  const { scene } = await setup(true, undefined, '2026-12-24T12:00:00Z')
+  expect(draw).toHaveBeenCalledOnce()
+  expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+  scene.configure({ ...defaultSettings, christmas: false })
+  expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+  scene.configure(defaultSettings)
+  expect(draw.mock.lastCall?.[0].holidays).toEqual(['christmas'])
   scene.dispose()
 })

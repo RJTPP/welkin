@@ -2,7 +2,7 @@ import { holidaysFor, type Holiday } from '../scene/holidays'
 import { PassingDetails } from '../scene/passing'
 import { Compositor } from './compositor'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { defaultSettings, type Settings } from '../settings'
+import { startupSettings, type Settings } from '../settings'
 import { LOOP_SECONDS } from '../scene/motion'
 import { civilDate, paintingFor, type Painting } from '../scene/calendar'
 import { loadPainting, loadPaintings } from '../scene/painting'
@@ -27,7 +27,7 @@ function interrupted(start: Sample, end: Sample) {
 
 export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: string) => void) {
   let renderer: Compositor | undefined
-  let settings: Settings = { ...defaultSettings, season: 'original' }
+  let settings: Settings = startupSettings
   let preview: Date | undefined
   const events = new PassingDetails()
   let phase = 0

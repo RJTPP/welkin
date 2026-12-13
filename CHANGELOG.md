@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-beta.3 · Unreleased
+## 0.1.0-beta.3 · Private beta preview
 
 - Choose a fixed season, Automatic or Original in Appearance. New profiles
   follow the local calendar. Beta 2 profiles retain the original view.

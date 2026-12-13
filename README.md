@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.2/Welkin_0.1.0-beta.2_aarch64.dmg"><strong>Download Beta 2 (.dmg)</strong></a> ·
+  <a href="https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/Welkin_0.1.0-beta.3_aarch64.dmg"><strong>Download Beta 3 (.dmg)</strong></a> ·
   <a href="#mac-beta">Installation</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="#privacy">Privacy</a> ·
@@ -103,12 +103,11 @@ for showing or hiding the scene and restoring interaction. Both start
 unassigned.
 
 **About** shows the installed version and opens the releases page in your
-browser on request. Private builds make no automatic update checks.
+browser on request. Welkin makes no automatic update checks.
 
-### Seasons and small details in the Beta 3 source build
+### Seasons and small details
 
-The download below is still Beta 2. In the Beta 3 build, open
-**Settings → Appearance** to choose a season or keep **Original**.
+Open **Settings → Appearance** to choose a season or keep **Original**.
 Existing Beta 2 profiles start on Original. A new installation starts on
 **Automatic**. The season changes on March 1, June 1, September 1 and
 December 1 in the sky’s time zone. Automatic uses the Northern Hemisphere
@@ -153,12 +152,12 @@ login startup and removal.
 Welkin targets Apple silicon Macs running macOS 13.3 or later. Local
 testing has covered macOS 27.2.1. Earlier versions remain unverified.
 
-[Welkin v0.1.0-beta.2](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.2)
-is available for private testing. Sign in to GitHub with an account that
-has access to this repository.
+[Welkin v0.1.0-beta.3](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.3)
+is a prerelease for Apple silicon. While the repository is private,
+sign in to GitHub with an account that has access to it.
 
-Download the [Mac disk image (9.5 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.2/Welkin_0.1.0-beta.2_aarch64.dmg)
-and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.2/SHA256SUMS)
+Download the [Mac disk image (16.9 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/Welkin_0.1.0-beta.3_aarch64.dmg)
+and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/SHA256SUMS)
 into the same folder. [Verify the download](docs/releasing.md#verify-a-download)
 before opening the disk image. Stop if either check fails.
 

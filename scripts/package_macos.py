@@ -1,4 +1,4 @@
-"""Build an ad hoc Welkin beta and disk image from a committed snapshot."""
+"""Build an ad hoc Welkin app and disk image from a committed snapshot."""
 
 import hashlib
 import json
@@ -15,11 +15,19 @@ from pathlib import Path
 import notices
 
 
-def mac_versions(version):
-    match = re.fullmatch(r"(\d+\.\d+\.\d+)-beta\.([1-9]\d*)", version)
+def mac_versions(version, build_number=None):
+    part = r"(?:0|[1-9][0-9]*)"
+    match = re.fullmatch(rf"({part}\.{part}\.{part})(?:-beta\.([1-9][0-9]*))?", version)
     if not match:
-        raise ValueError("Expected a beta version such as 0.1.0-beta.1")
-    return match.groups()
+        raise ValueError("Expected a stable or beta version")
+    short, beta = match.groups()
+    if beta and build_number is None:
+        return short, beta
+    if not isinstance(build_number, str) or not re.fullmatch(r"[1-9][0-9]*", build_number):
+        raise ValueError("Set a positive integer string for bundle.macOS.bundleVersion")
+    if beta and beta != build_number:
+        raise ValueError("Beta and bundle build numbers disagree")
+    return short, build_number
 
 
 def output(*args):
@@ -40,10 +48,11 @@ def check_version(source):
     version = package["version"]
     if locked != [version] or version != cargo["version"] or version != config["version"]:
         raise ValueError("Align package.json, tauri.conf.json, Cargo.toml and Cargo.lock")
-    return version
+    number = config.get("bundle", {}).get("macOS", {}).get("bundleVersion")
+    return version, mac_versions(version, number)[1]
 
 
-def build(source, version):
+def build(source, version, build_number=None):
     # Do not inherit optional signing, notarization or benchmark settings.
     keys = ("HOME", "PATH", "LANG", "TMPDIR", "CARGO_HOME", "RUSTUP_HOME")
     env = {key: os.environ[key] for key in keys if key in os.environ}
@@ -57,7 +66,7 @@ def build(source, version):
         f"--remap-path-prefix={path}={replacement}" for path, replacement in remaps.items()
     )
     env["APPLE_SIGNING_IDENTITY"] = "-"
-    short, number = mac_versions(version)
+    short, number = mac_versions(version, build_number)
     config = {"version": short, "build": {"devUrl": None},
               "app": {"security": {"devCsp": None}},
               "bundle": {"macOS": {"bundleVersion": number},
@@ -85,8 +94,8 @@ def check_files(folder, expected):
         raise ValueError(f"Review unexpected or missing files in {folder.name}: {files ^ expected}")
 
 
-def check_identity(info, version):
-    short, number = mac_versions(version)
+def check_identity(info, version, build_number=None):
+    short, number = mac_versions(version, build_number)
     expected = {"CFBundleIdentifier": "app.welkin.desktop", "CFBundleVersion": number,
                 "CFBundleShortVersionString": short, "LSMinimumSystemVersion": "13.3"}
     if any(info.get(key) != value for key, value in expected.items()):
@@ -108,7 +117,7 @@ def check_location_entitlement(data):
 PAINTINGS = {"daylight.png", "master-02.png", "spring.png", "autumn.png", "winter.png"}
 
 
-def verify(source, app, version):
+def verify(source, app, version, build_number):
     # Tauri embeds the frontend, so inspect it before compression as well.
     dist = source / "dist"
     (js,) = dist.glob("assets/index-*.js")
@@ -124,7 +133,7 @@ def verify(source, app, version):
         if not text or text != (source / "src-tauri/credits" / name).read_bytes():
             raise ValueError(f"Unexpected credits content in {name}")
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    check_identity(info, version)
+    check_identity(info, version, build_number)
     if output("lipo", "-archs", app / "Contents/MacOS/welkin") != "arm64":
         raise ValueError("Expected an Apple silicon app")
     run("codesign", "--verify", "--deep", "--strict", app)
@@ -152,14 +161,14 @@ def main():
         archive = root / "source.tar"
         run("git", "archive", "--format=tar", "-o", archive, revision)
         run("tar", "-xf", archive, "-C", source)
-        version = check_version(source)
-        build(source, version)
+        version, build_number = check_version(source)
+        build(source, version, build_number)
         stage = root / "image"
         stage.mkdir()
         app = stage / "Welkin.app"
         run("ditto", "--noextattr", "--norsrc",
             source / "src-tauri/target/release/bundle/macos/Welkin.app", app)
-        verify(source, app, version)
+        verify(source, app, version, build_number)
         (stage / "Applications").symlink_to("/Applications")
         dmg = root / f"Welkin_{version}_aarch64.dmg"
         run("hdiutil", "create", "-volname", "Welkin", "-fs", "HFS+",
@@ -170,7 +179,7 @@ def main():
         shutil.copyfile(dmg, destination / dmg.name)
         digest = hashlib.sha256((destination / dmg.name).read_bytes()).hexdigest()
         (destination / "SHA256SUMS").write_text(f"{digest}  {dmg.name}\n")
-    print(f"Ad hoc beta package for {revision} in {destination}")
+    print(f"Ad hoc package for {revision} in {destination}")
 
 
 if __name__ == "__main__":

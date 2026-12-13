@@ -19,3 +19,4 @@ overview to reflect the current design.
 - [008 · Rehearse signed updates locally](008-updates.md)
 - [009 · Seasonal paintings](009-seasonal-paintings.md)
 - [010 · Decorative motion](010-decorative-motion.md)
+- [011 · Stable Mac packages](011-stable-mac-packages.md)

@@ -61,17 +61,18 @@ export function materialMap(): HTMLCanvasElement {
   return canvas
 }
 
-export async function loadPaintings() {
-  const load = async (path: string) => {
-    const image = new Image()
-    image.src = path
-    await image.decode()
-    if (image.naturalWidth !== 1536 || image.naturalHeight !== 1024) {
-      throw new Error('Unexpected painting dimensions')
-    }
-    return image
+export async function loadPainting(path: string) {
+  const image = new Image()
+  image.src = path
+  await image.decode()
+  if (image.naturalWidth !== 1536 || image.naturalHeight !== 1024) {
+    throw new Error('Unexpected painting dimensions')
   }
-  const [master, daylight] = await Promise.all([load('/master-02.png'), load('/daylight.png')])
+  return image
+}
+
+export async function loadPaintings() {
+  const [master, daylight] = await Promise.all([loadPainting('/master-02.png'), loadPainting('/daylight.png')])
   return { master, daylight }
 }
 

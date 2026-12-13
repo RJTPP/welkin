@@ -1,4 +1,4 @@
-import type { SeasonChoice } from './scene/calendar'
+import { seasons, type Hemisphere, type SeasonChoice } from './scene/calendar'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { emit } from '@tauri-apps/api/event'
 import { LazyStore } from '@tauri-apps/plugin-store'
@@ -12,6 +12,7 @@ export type Settings = {
   clock: 'hidden' | 'hover' | 'always'
   alwaysOnTop: boolean
   fadeOnHover: boolean
+  hemisphere: Hemisphere
   season: SeasonChoice
   passing: boolean
   motion: boolean
@@ -27,6 +28,7 @@ export const defaultSettings: Settings = {
   clock: 'hover',
   alwaysOnTop: true,
   fadeOnHover: false,
+  hemisphere: 'automatic',
   season: 'automatic',
   passing: false,
   motion: true,
@@ -83,9 +85,12 @@ export function sanitizeSettings(value: unknown): Settings {
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
   if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
-  const { passing, season } = value as Partial<Settings>
+  const { passing, season, hemisphere } = value as Partial<Settings>
   if (typeof passing === 'boolean') settings.passing = passing
-  if (season === 'original' || season === 'automatic') settings.season = season
+  if (hemisphere === 'north' || hemisphere === 'south') settings.hemisphere = hemisphere
+  if (season === 'original' || season === 'automatic' || (season && seasons.some(s => s === season))) {
+    settings.season = season
+  }
   if (typeof motion === 'boolean') settings.motion = motion
   if (typeof opacity === 'number' && Number.isInteger(opacity) && opacity >= 40 && opacity <= 100) settings.opacity = opacity
   return settings
@@ -151,10 +156,10 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
   return 'saved'
 }
 
-export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'passing'>
+export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'passing'|'season'|'hemisphere'>
 
-export function appearance({ clock, motion, opacity, passing }: Settings): Appearance {
-  return { clock, motion, opacity, passing }
+export function appearance({ clock, motion, opacity, passing, season, hemisphere }: Settings): Appearance {
+  return { clock, motion, opacity, passing, season, hemisphere }
 }
 
 export async function needsSetup() {

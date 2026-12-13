@@ -1,3 +1,4 @@
+import type { Painting } from '../scene/calendar'
 import type { Passage } from '../scene/passing'
 import vertex from './quad.vert?raw'
 import skyFragment from './sky.frag?raw'
@@ -58,7 +59,10 @@ export class Compositor {
   private lastSky?: Sky
   private viewportWidth = 0
   private viewportHeight = 0
-  readonly textureBytes: number
+  private baseBytes = 0
+  private variant?: WebGLTexture
+
+  get textureBytes() { return this.baseBytes + (this.variant ? 1536 * 1024 * 4 : 0) }
 
   constructor(canvas: HTMLCanvasElement, paintings: Paintings) {
     const gl = canvas.getContext('webgl2', {
@@ -72,34 +76,57 @@ export class Compositor {
       map = materialMap()
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
-        'flight', 'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
+        'original', 'season', 'flight', 'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
         'master', 'daylight', 'regions')
       let bytes = 0
       const upload = (source: HTMLImageElement | HTMLCanvasElement, name: 'master' | 'daylight' | 'regions') => {
-        const texture = gl.createTexture()
-        if (!texture) throw new Error('Could not allocate texture')
         const index = this.textures.length
-        this.textures.push(texture)
-        gl.activeTexture(gl.TEXTURE0 + index)
-        gl.bindTexture(gl.TEXTURE_2D, texture)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source)
-        if (gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture upload failed')
+        this.textures.push(this.upload(index, source))
         gl.uniform1i(loc[name], index)
         bytes += source.width * source.height * 4
       }
       upload(paintings.master, 'master')
       upload(paintings.daylight, 'daylight')
       upload(map, 'regions')
-      this.textureBytes = bytes
+      gl.uniform1i(loc.original, 0)
+      this.baseBytes = bytes
     } catch (error) {
       this.dispose()
       throw error
     } finally {
       if (map) map.width = 0
     }
+  }
+
+  private upload(index: number, source: HTMLImageElement | HTMLCanvasElement) {
+    const gl = this.gl
+    const texture = gl.createTexture()
+    if (!texture) throw new Error('Cannot allocate texture')
+    try {
+      gl.activeTexture(gl.TEXTURE0 + index)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source)
+      if (gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture upload failed')
+      return texture
+    } catch (error) {
+      gl.deleteTexture(texture)
+      throw error
+    }
+  }
+
+  // Unit zero always holds the sunset reference for the window mask.
+  // Original and summer share its pixels but use different lighting.
+  setPainting(choice: Painting, image?: HTMLImageElement) {
+    const gl = this.gl
+    if (gl.isContextLost()) return
+    if (this.variant) gl.deleteTexture(this.variant)
+    this.variant = undefined
+    if (image) this.variant = this.upload(3, image)
+    gl.uniform1i(this.locations.master, image ? 3 : 0)
+    gl.uniform1i(this.locations.season, { original: 0, spring: 1, summer: 2, autumn: 3, winter: 4 }[choice])
   }
 
   draw(sky: Sky, seconds: number, passage?: Passage) {
@@ -133,6 +160,7 @@ export class Compositor {
 
   dispose() {
     this.gl.useProgram(null)
+    if (this.variant) this.gl.deleteTexture(this.variant)
     for (const texture of this.textures) this.gl.deleteTexture(texture)
     this.gl.deleteProgram(this.program)
   }

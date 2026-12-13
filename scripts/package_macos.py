@@ -105,12 +105,15 @@ def check_location_entitlement(data):
         raise ValueError("Missing location entitlement in signed app")
 
 
+PAINTINGS = {"daylight.png", "master-02.png", "spring.png", "autumn.png", "winter.png"}
+
+
 def verify(source, app, version):
     # Tauri embeds the frontend, so inspect it before compression as well.
     dist = source / "dist"
     (js,) = dist.glob("assets/index-*.js")
     (css,) = dist.glob("assets/index-*.css")
-    check_files(dist, {"index.html", "daylight.png", "master-02.png",
+    check_files(dist, {"index.html", *PAINTINGS,
                        f"assets/{js.name}", f"assets/{css.name}"})
     credits = {"LICENSE.txt", "ThirdParty.txt", "Rust-library.html"}
     check_files(app, {"Contents/Info.plist", "Contents/MacOS/welkin",

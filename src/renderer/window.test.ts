@@ -2,16 +2,17 @@ import { defaultSettings } from '../settings'
 import { afterEach, expect, test, vi } from 'vitest'
 import { attachWindow } from './window'
 
-const { draw, dispose } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn() }))
+const { draw, dispose, setPainting, loadPainting } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn(), setPainting: vi.fn(), loadPainting: vi.fn(async () => ({})) }))
 vi.mock('./compositor', () => ({
   Compositor: class {
     draw(sky: { date: Date }, seconds: number, passage: unknown) {
       draw({ date: sky.date, seconds, ...(passage ? { passage } : {}) })
     }
+    setPainting = setPainting
     dispose = dispose
   },
 }))
-vi.mock('../scene/painting', () => ({ loadPaintings: async () => ({}) }))
+vi.mock('../scene/painting', () => ({ loadPainting, loadPaintings: async () => ({}) }))
 vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date, elevation: 60 }) }))
 
 const active = { battery: false, idle: false, occluded: false }
@@ -445,4 +446,34 @@ test('turning details off even while hidden resets a nearly complete wait', asyn
   } finally {
     vi.restoreAllMocks()
   }
+})
+
+test('only the last painting can replace the scene and a failed decode uses Original', async () => {
+  const { scene } = await setup(true)
+  let resolve!: (image: object) => void
+  loadPainting.mockImplementationOnce(() => new Promise(r => { resolve = r }))
+  scene.configure({ ...defaultSettings, season: 'spring' })
+  scene.configure({ ...defaultSettings, season: 'summer' })
+  resolve({})
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('summer')
+  loadPainting.mockRejectedValueOnce(new Error('decode failed'))
+  scene.configure({ ...defaultSettings, season: 'winter' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('original')
+  scene.dispose()
+})
+
+test('a still scene changes at local midnight and respects a zone change on wake', async () => {
+  const { scene } = await setup(true)
+  vi.setSystemTime(new Date('2026-02-28T16:59:00Z'))
+  scene.configure({ ...defaultSettings, timeZone: 'Asia/Bangkok', sunrise: '22:00', sunset: '04:00' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  await vi.advanceTimersByTimeAsync(60000)
+  expect(setPainting).toHaveBeenLastCalledWith('spring', {})
+  scene.configure({ ...defaultSettings, timeZone: 'UTC' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  scene.dispose()
 })

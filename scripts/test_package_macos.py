@@ -17,6 +17,10 @@ class PackageTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
 
+    def test_public_art_inventory(self):
+        public = Path(__file__).resolve().parents[1] / "public"
+        package.check_files(public, package.PAINTINGS)
+
     def test_version_agreement(self):
         native = self.root / "src-tauri"
         native.mkdir()

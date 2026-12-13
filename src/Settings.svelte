@@ -5,6 +5,7 @@
   import { onMount, untrack, tick } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
   import { getCurrentWindow } from '@tauri-apps/api/window'
+  import { civilDate, effectiveHemisphere, paintingFor, seasons } from './scene/calendar'
   import { daylightSummary } from './scene/time'
   import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event'
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
@@ -82,6 +83,8 @@
   let savedHint = $state(false)
   let confirmClose = $state<HTMLDialogElement>()
   let now = $state(new Date())
+  const hemisphere = $derived(effectiveHemisphere(draft.hemisphere, baseline.latitude))
+  const currentSeason = $derived(paintingFor(civilDate(now, baseline.timeZone), draft.season, hemisphere, baseline.latitude))
   const value = $derived({
     ...draft,
     latitude: draft.latitude ?? null, longitude: draft.longitude ?? null,
@@ -504,6 +507,27 @@
     {:else if section === 'Appearance'}
       <h2>Appearance</h2>
       <p>Preview changes on the scene before applying them.</p>
+      <label>Season
+        <select bind:value={draft.season}>
+          <option value="automatic">Automatic</option>
+          {#each seasons as season}
+            <option value={season}>{season[0].toUpperCase() + season.slice(1)}</option>
+          {/each}
+          <option value="original">Original</option>
+        </select>
+      </label>
+      {#if draft.season === 'automatic'}
+        <label>Hemisphere
+          <select bind:value={draft.hemisphere}>
+            <option value="automatic">Automatic</option>
+            <option value="north">North</option>
+            <option value="south">South</option>
+          </select>
+        </label>
+        <p>Now showing {currentSeason} · {hemisphere === 'north' ? 'Northern' : 'Southern'} Hemisphere.
+          {#if draft.hemisphere === 'automatic' && !baseline.latitude}Defaults to North without a latitude or at the equator.{/if}
+        </p>
+      {/if}
       <label>Clock
         <select bind:value={draft.clock}>
           <option value="hover">Show on hover</option>

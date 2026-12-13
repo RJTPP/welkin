@@ -36,7 +36,7 @@ document or lost context stops drawing and polling. On return, the
 renderer samples the current time and skips missed frames.
 
 Each compositor owns its WebGL state. Motion frames within a second
-share a read-only sky sample. Only the two motion uniforms change on
+share a read-only sky sample. Only motion and event uniforms change on
 those frames. Settings, clock changes and new instants replace the sky
 sample. A new context starts with empty caches. The viewport follows
 the drawing buffer size, including after a change of display scale.
@@ -160,3 +160,12 @@ The preferences format remains compatible with Beta 1. Readers supply
 defaults for missing fields. Version or schemaVersion markers at the top
 level or inside preferences indicate an unsupported format. Leave those
 preferences alone, including when toggling the clock from the menu.
+
+### Passing details
+
+The window supplies elapsed active seconds to an optional event scheduler.
+It samples 8–20 minutes of quiet before the first event and after each
+one. Quiet time survives short pauses. Interrupted events are discarded.
+The ten-minute cloud phase wraps independently. With motion disabled,
+the clock and astronomical lighting still update. See the
+[ambient motion decision](decisions/003-ambient-motion.md).

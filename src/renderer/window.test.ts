@@ -5,12 +5,14 @@ import { attachWindow } from './window'
 const { draw, dispose } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn() }))
 vi.mock('./compositor', () => ({
   Compositor: class {
-    draw(sky: object, seconds: number) { draw({ ...sky, seconds }) }
+    draw(sky: { date: Date }, seconds: number, passage: unknown) {
+      draw({ date: sky.date, seconds, ...(passage ? { passage } : {}) })
+    }
     dispose = dispose
   },
 }))
 vi.mock('../scene/painting', () => ({ loadPaintings: async () => ({}) }))
-vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date }) }))
+vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date, elevation: 60 }) }))
 
 const active = { battery: false, idle: false, occluded: false }
 
@@ -402,4 +404,45 @@ test('preview, apply and discard cycles keep one schedule and never wake a hidde
   }
   scene.dispose()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+test('a hidden window interrupts the flock without skipping the quiet interval', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  try {
+    const { scene, doc } = await setup()
+    scene.configure({ ...defaultSettings, passing: true })
+    vi.advanceTimersByTime(481000)
+    expect(draw.mock.lastCall?.[0].passage.kind).toBe('birds')
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(3600000)
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(1000)
+    expect(draw.mock.lastCall?.[0].passage).toBeUndefined()
+    scene.dispose()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
+
+test('turning details off even while hidden resets a nearly complete wait', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  try {
+    const { scene, doc } = await setup()
+    const enabled = { ...defaultSettings, passing: true }
+    scene.configure(enabled)
+    vi.advanceTimersByTime(479000)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    scene.configure(defaultSettings)
+    scene.configure(enabled)
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(2000)
+    expect(draw.mock.lastCall?.[0].passage).toBeUndefined()
+    scene.dispose()
+  } finally {
+    vi.restoreAllMocks()
+  }
 })

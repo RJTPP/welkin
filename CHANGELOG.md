@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Enable Passing details in Appearance for occasional birds in daylight.
+
 ## 0.1.0-beta.2 · Private beta preview
 
 ### Daylight and Settings

@@ -14,6 +14,7 @@ uniform float cycle;
 uniform vec4 cloudOrigins;
 uniform float day;
 uniform float night;
+uniform float flight;
 uniform float morning;
 uniform float lamps;
 
@@ -216,6 +217,27 @@ vec3 interior(vec3 ink, float wood) {
     return mix(room,ink * mix(vec3(.66,.74,.80),vec3(1.),glow),bulb);
 }
 
+// Restrict the flock to the band above the skyline. The room mask
+// places the birds behind the vine and the window frame.
+vec3 flock(vec3 background) {
+    vec2 p = uv * size - vec2(85. + 1340. * flight, 434. - 129. * sin(flight * 2.8));
+    if (p.x < -180. || p.x > 18. || abs(p.y) > 65.) return background;
+    const float offsets[5] = float[5](0.,23.,-17.,34.,-35.);
+    for (int i = 0; i < 5; ++i) {
+        float j = float(i);
+        vec2 local = (p - vec2(-39. * j, offsets[i] + 6. * sin(13. * flight + j))) / (1. - .066 * j);
+        float span = abs(local.x) / 15.;
+        if (span > 1.) continue;
+        float beat = sin(6.283185 * (flight * 28. + j * .28));
+        float tip = beat * 8. * (.62 + .38 * cos(19. * flight)) - 3.;
+        float wing = mix(1., tip, span) - 3. * sin(span * 3.14);
+        float coverage = 1. - smoothstep(.0, 1.6, abs(local.y - wing) - (1. - span));
+        float fade = smoothstep(0., .11, flight) * smoothstep(0., .13, 1. - flight);
+        background = mix(background, vec3(.14,.13,.22), coverage * fade);
+    }
+    return background;
+}
+
 void main() {
     vec3 ink = texture(master, uv).rgb;
     vec3 mask = texture(regions, uv).rgb;
@@ -235,5 +257,6 @@ void main() {
     float edge = smoothstep(.54,.58,uv.y) * smoothstep(.46,.61,uv.x);
     float sky = mask.r * mix(1.,smoothstep(.31,.48,ink.r),edge);
     outside = mix(outside,skyLight(cleanSky(ink)),sky);
+    if (flight >= 0.) outside = flock(outside);
     color = vec4(mix(outside,interior(ink,wood),room),1.);
 }

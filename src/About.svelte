@@ -112,7 +112,7 @@
     <button type="button" onclick={() => run(!!offer)}>{offer ? 'Download update' : 'Check for Updates'}</button>
   {/if}
 {:else if version}
-  <p>Updates are manual. Download the new version, quit Welkin and replace the app in Applications.</p>
+  <p>Updates are manual. Follow the verification and upgrade steps in the release notes before replacing Welkin.</p>
 {/if}
 <p role="status">{status}</p>
 <button type="button" onclick={() => invoke('open_releases').catch(() => { status = 'Visit github.com/RJTPP/welkin/releases in your browser.' })}>Open releases in browser ↗</button>

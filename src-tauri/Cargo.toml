@@ -1,6 +1,6 @@
 [package]
 name = "welkin"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 description = "An illustrated desktop window that follows the local day"
 edition = "2024"
 rust-version = "1.94"

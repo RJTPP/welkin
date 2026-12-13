@@ -57,8 +57,8 @@ plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and numeric Mac versions. For `0.1.0-beta.2`, Finder
-shows version `0.1.0` and build `2`. Check the full version in About. The DMG name retains the full beta
+version of 13.3 and numeric Mac versions. For `0.1.0-beta.3`, Finder
+shows version `0.1.0` and build `3`. Check the full version in About. The DMG name retains the full beta
 version. Record the full commit, tool versions, build Mac, file sizes
 and checksums for each run. Disk image hashes can differ between builds. Inspect the
 mounted contents, metadata and credits separately.
@@ -116,6 +116,10 @@ time zone. The `interaction.json` file holds click-through. The optional
 window placement separately.
 
 Replace the app in the same location and check the saved preferences.
+When upgrading from Beta 2, check that **Original** is selected. Verify
+the clock and daylight schedule before changing the season. Beta 2 may
+discard newer appearance choices when it saves preferences.
+
 If the new copy fails, quit it, put the previous app back and restore
 its matching backup while Welkin is closed. Keep the newer settings
 aside. Check that the previous app opens before re-enabling startup.
@@ -133,7 +137,7 @@ separate and can be cleared in the browser's site data.
 2. After the approved merge to `main`, wait for CI and rerun the full
    local checks. Build from that exact clean commit. Verify the DMG,
    inspect the mounted app and test installation on a separate account.
-3. Create a draft GitHub prerelease for `v0.1.0-beta.2` at that commit.
+3. Create a draft GitHub prerelease for `v0.1.0-beta.3` at that commit.
    Attach only the matching DMG and `SHA256SUMS`. Include the ad hoc
    signature warning, hardware limits and outstanding tests in the notes.
    Link to the tagged README’s first-launch instructions using the full

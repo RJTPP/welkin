@@ -105,6 +105,27 @@ unassigned.
 **About** shows the installed version and opens the releases page in your
 browser on request. Private builds make no automatic update checks.
 
+### Seasons and small details in the Beta 3 source build
+
+The download below is still Beta 2. In the Beta 3 build, open
+**Settings → Appearance** to choose a season or keep **Original**.
+Existing Beta 2 profiles start on Original. A new installation starts on
+**Automatic**. The season changes on March 1, June 1, September 1 and
+December 1 in the sky’s time zone. Automatic uses the Northern Hemisphere
+unless your saved latitude is south of the equator. You can choose either
+hemisphere without sharing a location.
+
+**Seasonal particles** add spring petals, summer fireflies after daylight
+fades, autumn leaves or winter snow. **Passing details** are off by default.
+Turn them on to occasionally see birds, steam, bridge lights or a shooting
+star. Allow 8–20 minutes of visible, active animation between appearances.
+Pausing animation or using Reduce Motion keeps the sky on time.
+
+**Christmas** adds a miniature tree from December 20 through 26.
+**Lunar New Year** adds a lantern and a red envelope for the three days
+before and after the holiday and the day itself (2026–2036). Both choices
+start off, work with Original and follow the sky’s local date offline.
+
 ## Privacy
 
 The sky works offline. Only the location button asks macOS Location
@@ -114,7 +135,7 @@ without losing other edits. Entering coordinates also stops a pending
 lookup. If a request times out after 30 seconds, check Location Services
 in System Settings or enter the daylight hours manually.
 
-In Beta 2, Welkin requests reduced accuracy and rounds each new lookup
+Welkin requests reduced accuracy and rounds each new lookup
 to one decimal place before it reaches Settings. Manual entries and
 previously saved coordinates keep up to two decimal places. To replace
 an older fix, run another lookup and choose **Apply**. Coordinates stay

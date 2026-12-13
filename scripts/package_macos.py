@@ -94,6 +94,15 @@ def check_identity(info, version):
     usage = ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription")
     if not all(isinstance(info.get(key), str) and info[key].strip() for key in usage):
         raise ValueError("Missing location usage description")
+    if info.get("NSLocationDefaultAccuracyReduced") is not True:
+        raise ValueError("Expected reduced location accuracy by default")
+
+
+def check_location_entitlement(data):
+    # Inspect the signed app, since a valid source plist can be omitted at signing.
+    entitlements = plistlib.loads(data) if data else {}
+    if entitlements.get("com.apple.security.personal-information.location") is not True:
+        raise ValueError("Missing location entitlement in signed app")
 
 
 def verify(source, app, version):
@@ -116,6 +125,8 @@ def verify(source, app, version):
     if output("lipo", "-archs", app / "Contents/MacOS/welkin") != "arm64":
         raise ValueError("Expected an Apple silicon app")
     run("codesign", "--verify", "--deep", "--strict", app)
+    check_location_entitlement(subprocess.check_output(
+        ["codesign", "-d", "--xml", "--entitlements", "-", app]))
     signature = subprocess.check_output(["codesign", "-dv", app], stderr=subprocess.STDOUT)
     if b"Signature=adhoc" not in signature.splitlines():
         raise ValueError("Expected an ad hoc signature")

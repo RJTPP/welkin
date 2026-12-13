@@ -34,7 +34,7 @@ export function locationRequest(
       const result = await request(action, id)
       if (active?.id !== id) return
       if (Date.now() >= deadline) return expire()
-      if (Array.isArray(result)) return finish('Location found. Save to use it.', result)
+      if (Array.isArray(result)) return finish('Approximate location found. Apply or save to use it.', result)
       if (!result) return finish('Location unavailable. Enter coordinates manually.')
       change(result, result === 'permission' ? 'Waiting for location permission…' : 'Finding your location…')
       poll = setTimeout(() => void check(id, 'read'), 400)

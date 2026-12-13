@@ -51,7 +51,7 @@ These [browser captures](docs/artwork.md) show the smallest window size,
 you add coordinates.
 
 **Follow your local sky.** In Settings, enter coordinates or choose
-**Use my location** once. The sun and moon follow that place until you
+**Use approximate location** once. The sun and moon follow that place until you
 update it, even if you travel. The clock follows your Mac unless you
 choose a fixed time zone.
 
@@ -103,15 +103,18 @@ The download above is still Beta 1. To try the candidate,
 
 ## Privacy
 
-The sky works offline. Only **Use my location** asks macOS Location
+The sky works offline. Only the location button asks macOS Location
 Services for a one-time fix. You can decline and still use all the manual
 controls. In the Beta 2 candidate, choose **Cancel request** to stop waiting
 without losing other edits. Entering coordinates also stops a pending
 lookup. If a request times out after 30 seconds, check Location Services
 in System Settings or enter the daylight hours manually.
 
-Welkin rounds coordinates to two decimal places and stores them on your
-Mac when you save. Choose **Clear coordinates** and **Apply** to remove
+In Beta 2, Welkin requests reduced accuracy and rounds each new lookup
+to one decimal place before it reaches Settings. Manual entries and
+previously saved coordinates keep up to two decimal places. To replace
+an older fix, run another lookup and choose **Apply**. Coordinates stay
+on your Mac. Choose **Clear coordinates** and **Apply** to remove
 them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
 private. The [installation guide](docs/releasing.md) covers backups,
 login startup and removal.

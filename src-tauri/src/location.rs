@@ -71,7 +71,7 @@ pub fn location_request(
 fn decode_location(status: i32, lat: f64, lon: f64) -> Result<[f64; 2], String> {
     match status {
         0 if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) => {
-            Ok([lat, lon].map(|degrees| (degrees * 100.0).round() / 100.0))
+            Ok([lat, lon].map(|degrees| (degrees * 10.0).round() / 10.0))
         }
         2 => Err("Check System Settings → Privacy & Security → Location Services or enter coordinates manually.".into()),
         3 => Err("Location timed out. Try again or enter coordinates manually.".into()),
@@ -85,7 +85,8 @@ mod tests {
 
     #[test]
     fn location_rounds_before_leaving_native_code() {
-        assert_eq!(decode_location(0, -12.347, 34.564), Ok([-12.35, 34.56]));
+        assert_eq!(decode_location(0, -12.347, 34.564), Ok([-12.3, 34.6]));
+        assert_eq!(decode_location(0, 89.99, -179.99), Ok([90.0, -180.0]));
         assert_eq!(decode_location(0, 0.0, 0.0), Ok([0.0, 0.0]));
     }
 
@@ -95,6 +96,6 @@ mod tests {
             assert!(decode_location(code, 0.0, 0.0).is_err());
         }
         assert!(decode_location(0, f64::NAN, 0.0).is_err());
-        assert!(decode_location(0, 0.0, 180.1).is_err());
+        assert!(decode_location(0, 0.0, 180.01).is_err());
     }
 }

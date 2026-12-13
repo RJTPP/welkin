@@ -4,10 +4,12 @@
 
 ### Daylight and Settings
 
-- Skip setup, enter your daylight hours or choose **Use my location**.
+- Skip setup, enter your daylight hours or choose **Use approximate location**.
   Welkin asks for location only when you request it. Cancel a pending
   lookup or enter coordinates manually. A stalled lookup times out after
-  30 seconds. Verification of the macOS consent prompt is still pending.
+  30 seconds. The signed app now includes the Location entitlement
+  required by Hardened Runtime. New lookups request reduced accuracy and
+  round coordinates to one decimal place before displaying or saving them.
 - See sunrise, sunset and the active time zone in General. Preview the
   clock, opacity, motion and size directly on the scene.
 - **Apply** or **⌘S** keeps Settings open. **Save & Close** also closes the

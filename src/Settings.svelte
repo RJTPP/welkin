@@ -401,9 +401,9 @@
     {#if welcome}
       <div class="scape"></div>
       <h2>Welcome to Welkin</h2>
-      <p>Follow sunrise and sunset where you are, or keep the default 06:00–18:00 day. A one-time lookup stays on this Mac.</p>
+      <p>Welkin calculates sunrise and sunset on this Mac using your approximate location. You can also keep the default 06:00–18:00 day.</p>
       <div class="choices">
-        <button type="button" class="primary" onclick={() => chooseSetup('location')}>Use my location</button>
+        <button type="button" class="primary" onclick={() => chooseSetup('location')}>Use approximate location</button>
         <button type="button" onclick={() => chooseSetup('manual')}>Enter manually</button>
         <button type="button" onclick={() => chooseSetup('skip')}>Keep default hours</button>
       </div>
@@ -440,11 +440,11 @@
             <circle cx="10" cy="10" r="6.6"/><circle cx="10" cy="10" r="2"/>
             <path d="M10 0v5m0 10v5M0 10h5m10 0h5"/>
           </svg>
-          {locating ? 'Cancel request' : 'Use my location'}
+          {locating ? 'Cancel request' : 'Use approximate location'}
         </button>
       {/if}
     </div>
-    <p>Coordinates stay on this device, rounded to two decimals.</p>
+    <p>Welkin calculates the sky offline on this Mac. One-time lookups use one decimal place. Manual entries keep up to two.</p>
     <div class="pair">
       <label>Latitude
         <input type="number" step="any" min="-90" max="90" placeholder="−90 to 90"
@@ -688,6 +688,7 @@
   footer p { color: var(--alert); margin: 0; width: 100% }
   button { cursor: pointer; min-width: 75px; padding: 6px 14px; font-weight: 500 }
   button.primary { background: var(--accent); color: var(--action); border-color: var(--accent) }
+  .heading { flex-wrap: wrap }
   .clear, .locate { color: var(--accent); font-size: 12px }
   .locate { display: flex; align-items: center; gap: 5px; padding: 5px 9px }
   .clear { border: none; background: transparent; padding: 3px 0; text-decoration: underline; text-underline-offset: 2px }

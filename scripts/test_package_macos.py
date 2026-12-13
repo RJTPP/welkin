@@ -2,6 +2,7 @@
 
 import json
 import os
+import plistlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -70,12 +71,25 @@ class PackageTests(unittest.TestCase):
             self.assertFalse({"VITE_BENCHMARK", "WELKIN_REHEARSAL_DIR", "APPLE_ID", "RUSTFLAGS"} & env.keys())
             self.assertIn(f"--remap-path-prefix={Path.home()}=", env["CARGO_ENCODED_RUSTFLAGS"])
 
+    def test_signed_location_entitlement(self):
+        key = "com.apple.security.personal-information.location"
+        package.check_location_entitlement(plistlib.dumps({key: True}))
+        with self.assertRaisesRegex(ValueError, "location entitlement"):
+            package.check_location_entitlement(b"")
+        for values in ({}, {key: False}, {key: 1}, {key: "true"}):
+            with self.assertRaisesRegex(ValueError, "location entitlement"):
+                package.check_location_entitlement(plistlib.dumps(values))
+
     def test_location_usage_descriptions(self):
         info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="2",
                     CFBundleShortVersionString="0.1.0", LSMinimumSystemVersion="13.3",
+                    NSLocationDefaultAccuracyReduced=True,
                     NSLocationUsageDescription="Daylight",
                     NSLocationWhenInUseUsageDescription="Daylight")
         package.check_identity(info, "0.1.0-beta.2")
+        for value in (None, False, 1, "true"):
+            with self.assertRaisesRegex(ValueError, "reduced location accuracy"):
+                package.check_identity({**info, "NSLocationDefaultAccuracyReduced": value}, "0.1.0-beta.2")
         for key in ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription"):
             for invalid in (None, " ", 123):
                 with self.assertRaisesRegex(ValueError, "location usage"):

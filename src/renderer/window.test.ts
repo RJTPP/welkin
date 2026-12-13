@@ -477,3 +477,23 @@ test('a still scene changes at local midnight and respects a zone change on wake
   expect(setPainting).toHaveBeenLastCalledWith('winter', {})
   scene.dispose()
 })
+
+test('a superseded decode cannot install a hidden preview on reveal', async () => {
+  const { scene, doc } = await setup(true)
+  let resolve!: (image: object) => void
+  loadPainting.mockImplementationOnce(() => new Promise(r => { resolve = r }))
+  scene.configure({ ...defaultSettings, season: 'summer' })
+  scene.configure({ ...defaultSettings, season: 'spring' })
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  scene.configure({ ...defaultSettings, season: 'winter' })
+  resolve({})
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('summer')
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  expect(setPainting).toHaveBeenLastCalledWith('summer')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  scene.dispose()
+})

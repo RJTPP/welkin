@@ -11,7 +11,7 @@
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
   import { NewerSettings, defaultSettings, readSettings, appearance, completeSetup, sanitizeSettings, type Appearance, saveSettings, validateSettings } from './settings'
 
-  let { close, preview }: { preview?: (value?: Appearance) => void; close: (saved: boolean) => void | Promise<void> } = $props()
+  let { close, preview, previewDate }: { previewDate?: Date; preview?: (value?: Appearance) => void; close: (saved: boolean) => void | Promise<void> } = $props()
   const native = isTauri()
   const systemZone = $derived.by(() => { now.getTime(); return Intl.DateTimeFormat().resolvedOptions().timeZone })
   const zones = Intl.supportedValuesOf?.('timeZone') ?? []
@@ -84,7 +84,7 @@
   let confirmClose = $state<HTMLDialogElement>()
   let now = $state(new Date())
   const hemisphere = $derived(effectiveHemisphere(draft.hemisphere, baseline.latitude))
-  const currentSeason = $derived(paintingFor(civilDate(now, baseline.timeZone), draft.season, hemisphere, baseline.latitude))
+  const currentSeason = $derived(paintingFor(civilDate(previewDate ?? now, baseline.timeZone), draft.season, hemisphere, baseline.latitude))
   const value = $derived({
     ...draft,
     latitude: draft.latitude ?? null, longitude: draft.longitude ?? null,

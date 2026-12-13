@@ -90,10 +90,23 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
 
   let requested: Painting | undefined
   let revision = 0
+  let pending: HTMLImageElement | null | undefined
   function selectPainting(instant: Date, target: Compositor) {
     const choice = paintingFor(civilDate(instant, settings.timeZone), settings.season,
       settings.hemisphere, settings.latitude)
-    if (requested === choice) return
+    if (requested === choice) {
+      if (pending === undefined) return
+      const image = pending
+      pending = undefined
+      try {
+        if (image) target.setPainting(choice, image)
+        else target.setPainting('original')
+      } catch {
+        target.setPainting('original')
+      }
+      return
+    }
+    pending = undefined
     requested = choice
     const id = ++revision
     if (choice === 'original' || choice === 'summer') {
@@ -101,13 +114,12 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       return
     }
     // Keep the previous complete image until the selected one has decoded.
-    void loadPainting('/' + choice + '.png').then(image => {
+    void loadPainting('/' + choice + '.png').catch(() => null).then(image => {
       if (revision !== id || renderer !== target) return
-      target.setPainting(choice, image)
-      redraw()
-    }).catch(() => {
-      if (revision !== id || renderer !== target) return
-      target.setPainting('original')
+      // A hidden scene may have crossed midnight or received new settings.
+      // Re-evaluate on a visible draw before committing a decoded texture.
+      pending = image
+      lastSecond = NaN
       redraw()
     })
   }

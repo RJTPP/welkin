@@ -246,7 +246,7 @@
   </main>
   {#if editing}
     <dialog oncancel={e => e.preventDefault()} bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>
-      <Settings close={closeSettings} preview={browserPreview}/>
+      <Settings close={closeSettings} preview={browserPreview} previewDate={preview}/>
     </dialog>
   {/if}
 {/if}

@@ -8,16 +8,26 @@ or [build from source](../README.md#build-from-source).
 
 ## Verify a download
 
-Download the DMG and `SHA256SUMS` from the same trusted [release](https://github.com/RJTPP/welkin/releases).
-Open Terminal in the folder containing both files. For 1.0.0, run the
-commands below. For another version, use its exact DMG filename.
+Download [Welkin 1.0.0](https://github.com/RJTPP/welkin/releases/download/v1.0.0/Welkin_1.0.0_aarch64.dmg)
+and its [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.0.0/SHA256SUMS).
+For [other releases](https://github.com/RJTPP/welkin/releases), use both files
+from the same release and substitute the exact DMG filename below.
+
+Open Terminal in the folder containing both files and run both checks.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 hdiutil verify Welkin_1.0.0_aarch64.dmg
 ```
 
-Stop if either check fails. A matching checksum detects a changed
+**Stop if either check fails.** For 1.0.0, the disk image is 17,728,115 bytes
+and the checksum file contains this line.
+
+```text
+1f03b55885255b3383c4a9cde40e5a372cbaa90bb12e34819d66834b722cee70  Welkin_1.0.0_aarch64.dmg
+```
+
+A matching checksum detects a changed
 download. It cannot establish the publisher’s identity. If both checks
 succeed, follow the [installation instructions](../README.md#install-on-mac).
 If macOS can’t verify the app, use **Open Anyway** only for a copy you trust.

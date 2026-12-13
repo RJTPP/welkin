@@ -1,8 +1,23 @@
 # Contributing to Welkin
 
-Welkin is in development. See the [roadmap](docs/roadmap.md) for the current
-direction. Discuss substantial feature or architecture changes before
-implementing them.
+Small fixes to the app, artwork and documentation are welcome. Check the
+[roadmap](docs/roadmap.md) and discuss substantial changes in an issue
+before starting work.
+
+## Report a bug or suggest a change
+
+Search [existing issues](https://github.com/RJTPP/welkin/issues) first.
+If you find a match, add any new steps or observations there. Otherwise,
+[open an issue](https://github.com/RJTPP/welkin/issues/new/choose).
+
+- For a bug, include the Welkin and macOS versions, steps to reproduce,
+  what you expected and what happened. For scene issues, try a fixed
+  date and time with a fictional location or manual daylight hours.
+- For an idea, describe when you would use it and how it would fit
+  [Welkin’s design principles](docs/design-principles.md).
+
+Crop screenshots to the app and remove coordinates, account details and
+local paths from logs. Keep sensitive reports out of public issues.
 
 ## Local checks
 

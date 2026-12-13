@@ -2,12 +2,13 @@ import { expect, test } from 'vitest'
 import { civilDate, paintingFor, seasons } from './calendar'
 
 test('seasons switch at the start of the local day in opposite hemispheres', () => {
+  const expected = ['spring', 'summer', 'autumn', 'winter']
   for (const [index, month] of [3, 6, 9, 12].entries()) {
     const midnight = Date.UTC(2026, month - 1, 1) - 7 * 3600000
     for (const minute of [-1, 0]) {
       const date = civilDate(new Date(midnight + minute * 60000), 'Asia/Bangkok')
-      expect(paintingFor(date, 'automatic', 'automatic', 35)).toBe(seasons[(index + minute + 4) % 4])
-      expect(paintingFor(date, 'automatic', 'automatic', -35)).toBe(seasons[(index + minute + 2) % 4])
+      expect(paintingFor(date, 'automatic', 'automatic', 35)).toBe(expected[(index + minute + 4) % 4])
+      expect(paintingFor(date, 'automatic', 'automatic', -35)).toBe(expected[(index + minute + 2) % 4])
       for (const fixed of [...seasons, 'original'] as const) {
         expect(paintingFor(date, fixed, 'south', 35)).toBe(fixed)
       }

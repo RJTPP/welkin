@@ -136,11 +136,33 @@ has access to this repository.
 
 Download the [Mac disk image (9.3 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/Welkin_0.1.0-beta.1_aarch64.dmg)
 and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/SHA256SUMS)
-into the same folder. Follow the [verification and installation steps](docs/releasing.md#verify-a-download).
+into the same folder. [Verify the download](docs/releasing.md#verify-a-download)
+before opening the disk image. Stop if either check fails.
 
-**The beta app has an ad hoc signature.** It has no Developer ID
-signature or Apple notarization. macOS may block the downloaded app.
-Keep your security settings in place. You can build from source below.
+### Open Welkin for the first time
+
+Open the disk image, drag **Welkin.app** to **Applications**, then eject
+the disk image. Open Welkin from Applications.
+
+> [!IMPORTANT]
+> Welkin is ad hoc signed. It lacks a Developer ID signature and Apple notarization.
+> macOS may say it can’t check Welkin for malicious software. If macOS
+> says the app is damaged or will harm your Mac, **stop**.
+
+If macOS can’t verify Welkin, dismiss the alert. Choose **Done** if shown.
+Only make an exception if you trust the source and verified the download.
+
+1. Open **System Settings → Privacy & Security** and scroll to **Security**.
+2. Find Welkin and click **Open Anyway**. On some versions, click **Open**
+   first, then **Open Anyway**.
+3. Follow the prompts to confirm **Open** or enter your Mac password.
+
+The option appears for about an hour after you try to open the app.
+The exception applies only to Welkin. You can also
+[build from source](#build-from-source).
+
+See Apple’s [guide to Mac security alerts](https://support.apple.com/en-us/102445)
+and [app exceptions](https://support.apple.com/guide/mac-help/mh40617/mac).
 
 ## Build from source
 

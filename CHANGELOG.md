@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-beta.2 · Unreleased candidate
+## 0.1.0-beta.2 · Private beta preview
 
 ### Daylight and Settings
 

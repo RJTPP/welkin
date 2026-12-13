@@ -5,8 +5,8 @@ import { attachWindow } from './window'
 const { draw, dispose, setPainting, loadPainting } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn(), setPainting: vi.fn(), loadPainting: vi.fn(async () => ({})) }))
 vi.mock('./compositor', () => ({
   Compositor: class {
-    draw(sky: { date: Date }, seconds: number, passage: unknown, particleTime?: number) {
-      draw({ date: sky.date, seconds, ...(passage ? { passage } : {}), ...(particleTime == null ? {} : { particleTime }) })
+    draw(sky: { date: Date }, seconds: number, passage: unknown, particleTime?: number, holidays: string[] = []) {
+      draw({ date: sky.date, seconds, ...(holidays.length ? { holidays } : {}), ...(passage ? { passage } : {}), ...(particleTime == null ? {} : { particleTime }) })
     }
     setPainting = setPainting
     dispose = dispose
@@ -511,5 +511,25 @@ test('particles follow active time, independent of the passing toggle and daylig
   motion.matches = true
   motion.dispatchEvent(new Event('change'))
   expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
+  scene.dispose()
+})
+
+test.each(['original', 'automatic'] as const)('still room tracks local holidays across sleep on %s', async season => {
+  const { scene } = await setup(true)
+  const settings = { ...defaultSettings, season, motion: false, christmas: true, lunarNewYear: true,
+    hemisphere: 'south' as const, timeZone: 'Asia/Bangkok' }
+  for (const [start, end, name] of [
+    ['2026-12-19', '2026-12-26', 'christmas'],
+    ['2027-02-02', '2027-02-09', 'lunarNewYear'],
+  ]) {
+    vi.setSystemTime(new Date(start + 'T16:59:00Z'))
+    scene.configure(settings)
+    expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+    vi.advanceTimersByTime(60000)
+    expect(draw.mock.lastCall?.[0].holidays).toEqual([name])
+    vi.setSystemTime(new Date(end + 'T17:00:00Z'))
+    scene.ambientChanged(true)
+    expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+  }
   scene.dispose()
 })

@@ -68,3 +68,12 @@ test('a fresh menu edit still offers setup and survives skipping it', async () =
   expect(await needsSetup()).toBe(false)
   expect(await readSettings()).toMatchObject({ season: 'automatic', clock: 'always' })
 })
+
+test('holiday choices default off on upgrade and persist independently', async () => {
+  mock.stored = { christmas: 'yes', lunarNewYear: 1 }
+  expect(await readSettings()).toMatchObject({ christmas: false, lunarNewYear: false })
+  for (const choices of [{ christmas: true, lunarNewYear: false }, { christmas: false, lunarNewYear: true }]) {
+    await saveSettings({ ...defaultSettings, ...choices })
+    expect(await readSettings()).toMatchObject(choices)
+  }
+})

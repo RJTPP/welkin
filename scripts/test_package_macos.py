@@ -21,6 +21,13 @@ class PackageTests(unittest.TestCase):
         public = Path(__file__).resolve().parents[1] / "public"
         package.check_files(public, package.PAINTINGS)
 
+    def test_holiday_mockups_are_not_public_assets(self):
+        for name in package.PAINTINGS:
+            (self.root / name).touch()
+        (self.root / "christmas.png").touch()
+        with self.assertRaises(ValueError):
+            package.check_files(self.root, package.PAINTINGS)
+
     def test_version_agreement(self):
         native = self.root / "src-tauri"
         native.mkdir()

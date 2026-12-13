@@ -544,6 +544,11 @@
       <label class="option"><input type="checkbox" disabled={!draft.motion} bind:checked={draft.passing}/> Passing details</label>
       <p>Birds, steam, bridge lights or a shooting star after 8–20 minutes of quiet.</p>
       <p>Reduce Motion always takes priority. The sky still follows the time.</p>
+      <h3>Holiday decorations</h3>
+      <label class="option"><input type="checkbox" bind:checked={draft.christmas}/> Christmas</label>
+      <p>A miniature tree beside the mug from December 20 to 26.</p>
+      <label class="option"><input type="checkbox" bind:checked={draft.lunarNewYear}/> Lunar New Year</label>
+      <p>A lantern and red envelope for seven days, starting three days before Lunar New Year (2026–2036).</p>
     {:else if section === 'Shortcuts'}
       <h2>Global shortcuts</h2>
       <p>These work in other apps too. You can also restore interaction from the menu bar.</p>

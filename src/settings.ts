@@ -15,6 +15,8 @@ export type Settings = {
   hemisphere: Hemisphere
   season: SeasonChoice
   particles: boolean
+  christmas: boolean
+  lunarNewYear: boolean
   passing: boolean
   motion: boolean
   opacity: number
@@ -32,6 +34,8 @@ export const defaultSettings: Settings = {
   hemisphere: 'automatic',
   season: 'automatic',
   particles: true,
+  christmas: false,
+  lunarNewYear: false,
   passing: false,
   motion: true,
   opacity: 100,
@@ -87,7 +91,9 @@ export function sanitizeSettings(value: unknown): Settings {
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
   if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
-  const { particles, passing, season, hemisphere } = value as Partial<Settings>
+  const { particles, passing, christmas, lunarNewYear, season, hemisphere } = value as Partial<Settings>
+  if (typeof christmas === 'boolean') settings.christmas = christmas
+  if (typeof lunarNewYear === 'boolean') settings.lunarNewYear = lunarNewYear
   if (typeof particles === 'boolean') settings.particles = particles
   if (typeof passing === 'boolean') settings.passing = passing
   if (hemisphere === 'north' || hemisphere === 'south') settings.hemisphere = hemisphere
@@ -159,10 +165,10 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
   return 'saved'
 }
 
-export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'particles'|'passing'|'season'|'hemisphere'>
+export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'particles'|'passing'|'christmas'|'lunarNewYear'|'season'|'hemisphere'>
 
-export function appearance({ clock, motion, opacity, particles, passing, season, hemisphere }: Settings): Appearance {
-  return { clock, motion, opacity, particles, passing, season, hemisphere }
+export function appearance({ clock, motion, opacity, particles, passing, christmas, lunarNewYear, season, hemisphere }: Settings): Appearance {
+  return { clock, motion, opacity, particles, passing, christmas, lunarNewYear, season, hemisphere }
 }
 
 export async function needsSetup() {

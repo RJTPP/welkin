@@ -113,5 +113,5 @@ previously saved coordinates keep up to two decimal places. To replace
 an older fix, run another lookup and choose **Apply**. Coordinates stay
 on your Mac. Choose **Clear coordinates** and **Apply** to remove
 them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
-private. The [installation guide](releasing.md) covers backups,
-login startup and removal.
+private. The [installation guide](installation.md) covers backups,
+updates and removal.

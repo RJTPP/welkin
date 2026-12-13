@@ -1,8 +1,11 @@
+import { holidaysFor, type Holiday } from '../scene/holidays'
+import { PassingDetails } from '../scene/passing'
 import { Compositor } from './compositor'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { defaultSettings, type Settings } from '../settings'
+import { startupSettings, type Settings } from '../settings'
 import { LOOP_SECONDS } from '../scene/motion'
-import { loadPaintings } from '../scene/painting'
+import { civilDate, paintingFor, type Painting } from '../scene/calendar'
+import { loadPainting, loadPaintings } from '../scene/painting'
 import { skyAt } from '../scene/time'
 import { startMeasurement } from './benchmark'
 
@@ -24,9 +27,11 @@ function interrupted(start: Sample, end: Sample) {
 
 export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: string) => void) {
   let renderer: Compositor | undefined
-  let settings = defaultSettings
+  let settings: Settings = startupSettings
   let preview: Date | undefined
+  const events = new PassingDetails()
   let phase = 0
+  let particleSeconds = 0
   let previousTick: Sample | undefined
   let lastProbe: Sample | undefined
   let frozen = false
@@ -42,6 +47,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
   function suspend() {
+    events.interrupt()
     request++
     clearTimeout(pollTimer)
     clearTimeout(timer)
@@ -68,6 +74,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     const previous = state
     state = next
     if (state.occluded !== previous.occluded || state.idle !== previous.idle) {
+      events.interrupt()
       previousTick = undefined
       redraw()
     } else if (state.battery !== previous.battery && previousTick !== undefined) {
@@ -83,6 +90,45 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     timer = window.setTimeout(redraw, delay)
   }
 
+  let holidays: Holiday[] = []
+  let requested: Painting | undefined
+  let revision = 0
+  let pending: HTMLImageElement | null | undefined
+  function selectPainting(instant: Date, target: Compositor) {
+    const date = civilDate(instant, settings.timeZone)
+    holidays = holidaysFor(date, settings)
+    const choice = paintingFor(date, settings.season,
+      settings.hemisphere, settings.latitude)
+    if (requested === choice) {
+      if (pending === undefined) return
+      const image = pending
+      pending = undefined
+      try {
+        if (image) target.setPainting(choice, image)
+        else target.setPainting('original')
+      } catch {
+        target.setPainting('original')
+      }
+      return
+    }
+    pending = undefined
+    requested = choice
+    const id = ++revision
+    if (choice === 'original' || choice === 'summer') {
+      target.setPainting(choice)
+      return
+    }
+    // Keep the previous complete image until the selected one has decoded.
+    void loadPainting('/' + choice + '.png').catch(() => null).then(image => {
+      if (revision !== id || renderer !== target) return
+      // A hidden scene may have crossed midnight or received new settings.
+      // Re-evaluate on a visible draw before committing a decoded texture.
+      pending = image
+      lastSecond = NaN
+      redraw()
+    })
+  }
+
   function redraw() {
     clearTimeout(timer)
     if (!renderer || document.hidden || state.occluded) return
@@ -92,12 +138,16 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       (benchmark && elapsed >= 9000 && elapsed < 18000)
     // A late callback after system sleep samples the current sky immediately.
     // Only advance decoration across ordinary, uninterrupted frame intervals.
+    let delta = 0
+    if (still) events.interrupt()
     if (!still && previousTick !== undefined) {
       if (interrupted(previousTick, now)) {
+        events.interrupt()
         // Refresh once if the drawing timer beats the native reply on wake.
         if (lastProbe && interrupted(lastProbe, now)) void poll()
       } else {
-        phase = (phase + (now.tick - previousTick.tick) / 1000) % LOOP_SECONDS
+        delta = (now.tick - previousTick.tick) / 1000
+        phase = (phase + delta) % LOOP_SECONDS
       }
     }
     previousTick = still ? undefined : now
@@ -106,8 +156,12 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     if (!sky || lastSecond !== second) {
       lastSecond = second
       sky = skyAt(instant, settings)
+      selectPainting(instant, renderer)
     }
-    renderer.draw(sky, phase)
+    const passage = events.advance(delta, settings.motion && settings.passing, sky)
+    const particles = settings.particles && settings.season !== 'original' && !still
+    if (particles) particleSeconds += delta
+    renderer.draw(sky, phase, still ? undefined : passage, particles ? particleSeconds : undefined, holidays)
     measure?.record(performance.now() - now.tick)
     schedule(still)
   }
@@ -128,6 +182,8 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       const paintings = await loadPaintings()
       if (id !== generation) return
       resize()
+      requested = undefined
+      lastSecond = NaN
       renderer = new Compositor(canvas, paintings)
       void poll()
       if (benchmark) measure = startMeasurement(canvas, renderer.textureBytes)
@@ -169,6 +225,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       // second. A suspended idle or reduced-motion timer may still have
       // most of a minute left when the machine wakes.
       lastSecond = NaN
+      events.interrupt()
       previousTick = undefined
       redraw()
     }
@@ -201,6 +258,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
   return {
     ambientChanged,
     configure(next: Settings) {
+      if (!next.passing || !next.motion) events.disable()
       settings = next
       lastSecond = NaN
       redraw()

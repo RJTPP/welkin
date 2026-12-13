@@ -1,7 +1,7 @@
 # Architecture
 
-The current Tauri shell hosts a Svelte canvas. Two bundled paintings and a
-material map feed a single full-screen WebGL 2 pass. Visibility and
+The current Tauri shell hosts a Svelte canvas. Two base paintings and a
+material map feed a full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
 recreates GPU resources. The sunset painting is the fallback without WebGL.
 
@@ -36,7 +36,7 @@ document or lost context stops drawing and polling. On return, the
 renderer samples the current time and skips missed frames.
 
 Each compositor owns its WebGL state. Motion frames within a second
-share a read-only sky sample. Only the two motion uniforms change on
+share a read-only sky sample. Only motion and event uniforms change on
 those frames. Settings, clock changes and new instants replace the sky
 sample. A new context starts with empty caches. The viewport follows
 the drawing buffer size, including after a change of display scale.
@@ -58,6 +58,12 @@ The hidden document stays suspended until WebKit reports it visible.
 See the decisions on [desktop rendering](decisions/001-desktop-rendering.md),
 [lighting](decisions/002-scene-lighting.md) and
 [ambient motion](decisions/003-ambient-motion.md).
+
+## Seasonal paintings
+
+[Season selection](decisions/009-seasonal-paintings.md) follows the local
+calendar or a fixed override. The desktop benchmark reports base texture
+storage. Add 6 MiB when a separate seasonal painting is active.
 
 ## Mac window
 
@@ -160,3 +166,36 @@ The preferences format remains compatible with Beta 1. Readers supply
 defaults for missing fields. Version or schemaVersion markers at the top
 level or inside preferences indicate an unsupported format. Leave those
 preferences alone, including when toggling the clock from the menu.
+
+### Particles and passing details
+
+[Decorative motion](decisions/010-decorative-motion.md) adds an optional
+instanced particle pass. One season runs at a time, with up to 112
+small quads and no extra drawing timer. Birds fly above the horizon,
+lights cross the bridge at twilight and shooting stars need darkness.
+Steam is possible at any hour with a higher weight in the morning.
+
+The window supplies elapsed active seconds to an optional event scheduler.
+It samples 8–20 minutes of quiet before the first event and after each
+one. Quiet time survives short pauses. Interrupted events are discarded.
+The ten-minute cloud phase wraps independently. With motion disabled,
+the clock and astronomical lighting still update. See the
+[ambient motion decision](decisions/003-ambient-motion.md).
+
+## Holiday decorations
+
+[Holiday dates](../src/scene/holidays.ts) follow the same local calendar
+as the season. Both holidays and passing details default to enabled
+when missing from a profile. Saved switches take precedence.
+Christmas runs December 20–26.
+Lunar New Year runs from three days before through three days after
+the first day of the first lunar month. The table contains individual
+dates for 2026–2036 checked against the
+[Hong Kong Observatory calendars](https://www.hko.gov.hk/en/gts/time/conversion.htm)
+on December 13, 2026. Other years omit this decoration. The app bundles
+only the date values. Extend the table and its boundary tests together.
+
+The compositor rasterizes [room details](artwork.md#holiday-decorations)
+once when activated and draws small premultiplied textures after steam.
+The tree uses 117 KiB and the lantern and envelope together use 275 KiB.
+An unavailable layer is skipped. No additional timer or request is needed.

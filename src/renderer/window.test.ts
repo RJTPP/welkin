@@ -2,22 +2,25 @@ import { defaultSettings } from '../settings'
 import { afterEach, expect, test, vi } from 'vitest'
 import { attachWindow } from './window'
 
-const { draw, dispose } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn() }))
+const { draw, dispose, setPainting, loadPainting } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn(), setPainting: vi.fn(), loadPainting: vi.fn(async () => ({})) }))
 vi.mock('./compositor', () => ({
   Compositor: class {
-    draw(sky: object, seconds: number) { draw({ ...sky, seconds }) }
+    draw(sky: { date: Date }, seconds: number, passage: unknown, particleTime?: number, holidays: string[] = []) {
+      draw({ date: sky.date, seconds, ...(holidays.length ? { holidays } : {}), ...(passage ? { passage } : {}), ...(particleTime == null ? {} : { particleTime }) })
+    }
+    setPainting = setPainting
     dispose = dispose
   },
 }))
-vi.mock('../scene/painting', () => ({ loadPaintings: async () => ({}) }))
-vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date }) }))
+vi.mock('../scene/painting', () => ({ loadPainting, loadPaintings: async () => ({}) }))
+vi.mock('../scene/time', () => ({ skyAt: (date: Date) => ({ date, elevation: 60 }) }))
 
 const active = { battery: false, idle: false, occluded: false }
 
-async function setup(reduced = false, invoke?: () => Promise<typeof active>) {
+async function setup(reduced = false, invoke?: () => Promise<typeof active>, start = '2026-04-21T12:00:00Z') {
   vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] })
   vi.stubGlobal('isTauri', !!invoke)
-  vi.setSystemTime(new Date('2026-04-21T12:00:00Z'))
+  vi.setSystemTime(new Date(start))
   const motion = Object.assign(new EventTarget(), { matches: reduced })
   const doc = Object.assign(new EventTarget(), { hidden: false })
   const canvas = Object.assign(new EventTarget(), {
@@ -402,4 +405,142 @@ test('preview, apply and discard cycles keep one schedule and never wake a hidde
   }
   scene.dispose()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+test('a hidden window interrupts the flock without skipping the quiet interval', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  try {
+    const { scene, doc } = await setup()
+    scene.configure({ ...defaultSettings, passing: true })
+    vi.advanceTimersByTime(481000)
+    expect(draw.mock.lastCall?.[0].passage.kind).toBe('birds')
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(3600000)
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(1000)
+    expect(draw.mock.lastCall?.[0].passage).toBeUndefined()
+    scene.dispose()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
+
+test('turning details off even while hidden resets a nearly complete wait', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  try {
+    const { scene, doc } = await setup()
+    const enabled = { ...defaultSettings, passing: true }
+    scene.configure(enabled)
+    vi.advanceTimersByTime(479000)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    scene.configure({ ...enabled, passing: false })
+    scene.configure(enabled)
+    doc.hidden = false
+    doc.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(2000)
+    expect(draw.mock.lastCall?.[0].passage).toBeUndefined()
+    scene.dispose()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
+
+test('only the last painting can replace the scene and a failed decode uses Original', async () => {
+  const { scene } = await setup(true)
+  let resolve!: (image: object) => void
+  loadPainting.mockImplementationOnce(() => new Promise(r => { resolve = r }))
+  scene.configure({ ...defaultSettings, season: 'spring' })
+  scene.configure({ ...defaultSettings, season: 'summer' })
+  resolve({})
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('summer')
+  loadPainting.mockRejectedValueOnce(new Error('decode failed'))
+  scene.configure({ ...defaultSettings, season: 'winter' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('original')
+  scene.dispose()
+})
+
+test('a still scene changes at local midnight and respects a zone change on wake', async () => {
+  const { scene } = await setup(true)
+  vi.setSystemTime(new Date('2026-02-28T16:59:00Z'))
+  scene.configure({ ...defaultSettings, timeZone: 'Asia/Bangkok', sunrise: '22:00', sunset: '04:00' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  await vi.advanceTimersByTimeAsync(60000)
+  expect(setPainting).toHaveBeenLastCalledWith('spring', {})
+  scene.configure({ ...defaultSettings, timeZone: 'UTC' })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  scene.dispose()
+})
+
+test('a superseded decode cannot install a hidden preview on reveal', async () => {
+  const { scene, doc } = await setup(true)
+  let resolve!: (image: object) => void
+  loadPainting.mockImplementationOnce(() => new Promise(r => { resolve = r }))
+  scene.configure({ ...defaultSettings, season: 'summer' })
+  scene.configure({ ...defaultSettings, season: 'spring' })
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  scene.configure({ ...defaultSettings, season: 'winter' })
+  resolve({})
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('summer')
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  expect(setPainting).toHaveBeenLastCalledWith('summer')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(setPainting).toHaveBeenLastCalledWith('winter', {})
+  scene.dispose()
+})
+
+test('particles follow active time, independent of the passing toggle and daylight clock', async () => {
+  const { scene, motion } = await setup()
+  scene.configure({ ...defaultSettings, season: 'winter' })
+  vi.advanceTimersByTime(670)
+  expect(draw.mock.lastCall?.[0].particleTime).toBeCloseTo(.67)
+  scene.configure({ ...defaultSettings, particles: false, passing: true })
+  expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
+  scene.configure({ ...defaultSettings, season: 'original' })
+  expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
+  scene.configure(defaultSettings)
+  motion.matches = true
+  motion.dispatchEvent(new Event('change'))
+  expect(draw.mock.lastCall?.[0].particleTime).toBeUndefined()
+  scene.dispose()
+})
+
+test.each(['original', 'automatic'] as const)('still room tracks local holidays across sleep on %s', async season => {
+  const { scene } = await setup(true)
+  const settings = { ...defaultSettings, season, motion: false, christmas: true, lunarNewYear: true,
+    hemisphere: 'south' as const, timeZone: 'Asia/Bangkok' }
+  for (const [start, end, name] of [
+    ['2026-12-19', '2026-12-26', 'christmas'],
+    ['2027-02-02', '2027-02-09', 'lunarNewYear'],
+  ]) {
+    vi.setSystemTime(new Date(start + 'T16:59:00Z'))
+    scene.configure(settings)
+    expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+    vi.advanceTimersByTime(60000)
+    expect(draw.mock.lastCall?.[0].holidays).toEqual([name])
+    vi.setSystemTime(new Date(end + 'T17:00:00Z'))
+    scene.ambientChanged(true)
+    expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+  }
+  scene.dispose()
+})
+
+test('a holiday first frame waits for saved choices before decorating', async () => {
+  const { scene } = await setup(true, undefined, '2026-12-24T12:00:00Z')
+  expect(draw).toHaveBeenCalledOnce()
+  expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+  scene.configure({ ...defaultSettings, christmas: false })
+  expect(draw.mock.lastCall?.[0].holidays).toBeUndefined()
+  scene.configure(defaultSettings)
+  expect(draw.mock.lastCall?.[0].holidays).toEqual(['christmas'])
+  scene.dispose()
 })

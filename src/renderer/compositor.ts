@@ -79,7 +79,7 @@ export class Compositor {
     let map: HTMLCanvasElement | undefined
     try {
       this.particles = link(gl, particleFragment, particleVertex)
-      this.particleLocations = uniforms(gl, this.particles, 'season', 'seconds', 'master', 'regions', 'night', 'lamps')
+      this.particleLocations = uniforms(gl, this.particles, 'season', 'seconds', 'vapor', 'master', 'regions', 'night', 'lamps')
       gl.useProgram(this.particles)
       gl.uniform1i(this.particleLocations.regions, 2)
       map = materialMap()
@@ -162,23 +162,31 @@ export class Compositor {
       this.lastSky = sky
     }
     const motion = motionAt(seconds)
-    gl.uniform1i(locations.eventKind, passage ? { birds: 1, steam: 2, traffic: 3, meteor: 4 }[passage.kind] : 0)
+    gl.uniform1i(locations.eventKind, passage ? { birds: 1, steam: 0, traffic: 3, meteor: 4 }[passage.kind] : 0)
     gl.uniform1f(locations.flight, passage?.progress ?? -1)
     gl.uniform1f(locations.cycle, motion.angle)
     gl.uniform4f(locations.cloudOrigins, motion.bankX, motion.bankY, motion.wispsX, motion.wispsY)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-    if (particles === undefined || !this.season || (this.season === 2 && sky.lamps === 0)) return
+    const showParticles = particles !== undefined && this.season !== 0 && (this.season !== 2 || sky.lamps > 0)
+    if (!showParticles && passage?.kind !== 'steam') return
 
     const loc = this.particleLocations
     gl.useProgram(this.particles)
     gl.uniform1i(loc.master, this.variant ? 3 : 0)
     gl.uniform1i(loc.season, this.season)
-    gl.uniform1f(loc.seconds, particles)
+    gl.uniform1f(loc.seconds, particles ?? 0)
     gl.uniform1f(loc.night, sky.night)
     gl.uniform1f(loc.lamps, sky.lamps)
     gl.enable(gl.BLEND)
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, [0, 13, 12, 8, 112][this.season])
+    if (showParticles) {
+      gl.uniform1f(loc.vapor, -1)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, [0, 13, 12, 8, 112][this.season])
+    }
+    if (passage?.kind === 'steam') {
+      gl.uniform1f(loc.vapor, passage.progress)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
     gl.disable(gl.BLEND)
     gl.useProgram(this.program)
   }

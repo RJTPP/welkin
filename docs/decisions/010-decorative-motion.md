@@ -8,7 +8,8 @@ visible clock supplies elapsed seconds for the optional scheduler and
 seasonal particles. The clock skips suspended intervals. The sky still
 follows wall time.
 
-Keep occasional details in the scene shader. Use a second instanced draw
+Keep outdoor passing details in the scene shader. Draw steam over the
+mug and outdoor particles in a small foreground quad. Use a second instanced draw
 for the current season’s particles on the same context. This avoids
 uploading a transparent full-window image every frame. Particle paths
 come from the instance ID and elapsed time. Use the same room masks as

@@ -63,3 +63,26 @@ test.each([113, 7919])('eight hours of quiet gaps with seed %i', seed => {
   }
   expect(count).toBeGreaterThan(20)
 })
+
+test.each([
+  [-12.01, false, false, true], [-12, false, true, false], [-11.99, false, true, false],
+  [-.01, false, true, false], [0, false, true, false], [.01, true, true, false],
+  [6.99, true, true, false], [7, true, false, false], [7.01, true, false, false],
+] as const)('eligibility at %s degrees', (elevation, birds, traffic, meteor) => {
+  const light = { elevation, morning: 0 }
+  expect(eligible('birds', light)).toBe(birds)
+  expect(eligible('traffic', light)).toBe(traffic)
+  expect(eligible('meteor', light)).toBe(meteor)
+  expect(eligible('steam', light)).toBe(true)
+})
+
+test('morning gives steam an extra chance', () => {
+  const choose = (morning: number) => {
+    const events = new PassingDetails(() => .4)
+    const light = { elevation: 20, morning }
+    events.advance(0, true, light)
+    return events.advance(1200, true, light)?.kind
+  }
+  expect(choose(.5)).toBe('birds')
+  expect(choose(.51)).toBe('steam')
+})

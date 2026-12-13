@@ -254,19 +254,6 @@ vec3 passingDetail(vec3 background) {
     float t = flight;
     float fade = smoothstep(0.,.1,t) * smoothstep(0.,.14,1.-t);
     vec2 p = uv * size;
-    if (eventKind == 2) {
-        // Wisps thin and curl as they rise from the opening of the mug.
-        float u = (811. - p.y) / 123.;
-        if (u < 0. || u > 1. || abs(p.x-471.) > 54.) return background;
-        float steam = 0.;
-        for (int i=0; i<3; ++i) {
-            float j = float(i);
-            float x = 456. + j*15. + u*(12.*sin(u*8.+13.*t+j)+14.);
-            float d = (p.x-x)/(3.+5.*u);
-            steam += exp(-d*d) * (.13+.07*sin(12.*u-22.*t+j));
-        }
-        return mix(background,vec3(1.,.95,.87),fade*sin(3.14159*u)*steam);
-    }
     if (eventKind == 3) {
         vec2 q = p-vec2(846.+249.*t,685.-10.*t+7.*t*t);
         if (abs(q.x)>18. || abs(q.y)>12.) return background;

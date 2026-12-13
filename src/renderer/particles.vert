@@ -1,6 +1,7 @@
 #version 300 es
 uniform int season;
 uniform float seconds;
+uniform float vapor;
 uniform float lamps;
 uniform float night;
 out vec2 uv;
@@ -13,6 +14,14 @@ float seed(float i) {
 }
 
 void main() {
+    if (vapor >= 0.) {
+        vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+        uv = (vec2(409.,688.) + corner * vec2(124.,123.)) / vec2(1536.,1024.);
+        gl_Position = vec4(uv.x * 2. - 1., 1. - uv.y * 2., 0., 1.);
+        local = corner;
+        opacity = tint = 0.;
+        return;
+    }
     // One small quad per particle. Only the vertex stage computes its path.
     float i = float(gl_InstanceID + 1);
     float a = seed(i);

@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+uniform float vapor;
 uniform sampler2D master;
 uniform sampler2D regions;
 uniform highp int season;
@@ -10,6 +11,22 @@ flat in float tint;
 out vec4 color;
 
 void main() {
+    if (vapor >= 0.) {
+        float t = vapor;
+        float fade = smoothstep(0.,.1,t) * smoothstep(0.,.14,1.-t);
+        vec2 p = uv * vec2(1536.,1024.);
+        // Wisps thin and curl as they rise from the opening of the mug.
+        float u = (811. - p.y) / 123.;
+        float steam = 0.;
+        for (int i=0; i<3; ++i) {
+            float j = float(i);
+            float x = 456. + j*15. + u*(12.*sin(u*8.+13.*t+j)+14.);
+            float d = (p.x-x)/(3.+5.*u);
+            steam += exp(-d*d) * (.13+.07*sin(12.*u-22.*t+j));
+        }
+        color = vec4(1.,.95,.87,fade*sin(3.14159*u)*steam);
+        return;
+    }
     float alpha = opacity * (1. - texture(regions,uv).b);
     vec3 ink = texture(master,uv).rgb;
     // Match the vine and potted plant masks in the lighting pass.

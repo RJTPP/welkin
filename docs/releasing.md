@@ -1,23 +1,27 @@
-# Welkin for Mac · Private beta
+# Welkin for Mac
 
-The beta targets Apple silicon. The app carries an ad hoc signature.
+Welkin targets Apple silicon. The app carries an ad hoc signature
+without an Apple Developer ID.
 The disk image is unsigned. Neither has Apple notarization. macOS may
 block a downloaded copy. See the [first-launch instructions](../README.md#open-welkin-for-the-first-time)
 or [build from source](../README.md#build-from-source).
 
 ## Verify a download
 
-Download the DMG and `SHA256SUMS` from the same trusted prerelease.
-In the folder containing the two files, run these commands for Beta 3.
+Download the DMG and `SHA256SUMS` from the same trusted [release](https://github.com/RJTPP/welkin/releases).
+Open Terminal in the folder containing both files. For 1.0.0, run the
+commands below. For another version, use its exact DMG filename.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-hdiutil verify Welkin_0.1.0-beta.3_aarch64.dmg
+hdiutil verify Welkin_1.0.0_aarch64.dmg
 ```
 
 Stop if either check fails. A matching checksum detects a changed
-download. It cannot establish the publisher’s identity. Continue with
-[installation](#install-and-try-the-window) if both checks succeed.
+download. It cannot establish the publisher’s identity. If both checks
+succeed, follow the [installation instructions](../README.md#install-on-mac).
+If macOS can’t verify the app, use **Open Anyway** only for a copy you trust.
+Stop if macOS reports damage or malware. See [Apple’s guidance](https://support.apple.com/en-us/102445).
 
 ## Build and verify
 
@@ -57,11 +61,12 @@ plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and numeric Mac versions. For `0.1.0-beta.3`, Finder
-shows version `0.1.0` and build `3`. Check the full version in About. The DMG name retains the full beta
-version. Record the full commit, tool versions, build Mac, file sizes
-and checksums for each run. Disk image hashes can differ between builds. Inspect the
-mounted contents, metadata and credits separately.
+version of 13.3 and numeric Mac versions. For Welkin 1.0.0, expect
+`CFBundleShortVersionString` to be `1.0.0` and `CFBundleVersion` to be `4`.
+Confirm About shows the same version and build. Record the full commit,
+tool versions, build Mac, file sizes and checksums for each run. Disk image
+hashes can differ between builds. Inspect the mounted contents, metadata
+and credits separately.
 
 Check that the signed app has
 `com.apple.security.personal-information.location` set to true.
@@ -130,24 +135,24 @@ support folder above to the Trash after checking the path. A private
 backup will still contain its own copy. Browser preview preferences are
 separate and can be cleared in the browser's site data.
 
-## Prepare a private prerelease
+## Prepare a stable release
 
-1. Review the source history, captures, image metadata and package for
-   private data. Review bundled notices and [release notes](../CHANGELOG.md).
-2. After the approved merge to `main`, wait for CI and rerun the full
-   local checks. Build from that exact clean commit. Verify the DMG,
-   inspect the mounted app and test installation on a separate account.
-3. Create a draft GitHub prerelease for `v0.1.0-beta.3` at that commit.
-   Attach only the matching DMG and `SHA256SUMS`. Include the ad hoc
-   signature warning, hardware limits and outstanding tests in the notes.
-   Link to the tagged README’s first-launch instructions using the full
-   GitHub URL so the link works from the release page.
-4. Check repository visibility and tester access before publication.
-   Test the downloaded files on a separate Mac. Record any launch block
-   and keep the source build available.
-5. After publication, verify the tag, checksum and downloaded bytes.
-   Only then update the README download, file size, release and checksum
-   links together. Update the download verification example above.
+1. Align the release version in package.json, Tauri configuration, Cargo.toml
+   and Cargo.lock. Increment the numeric macOS build string in
+   `bundle.macOS.bundleVersion`. See [stable Mac packages](decisions/011-stable-mac-packages.md).
+2. Review the source history, metadata, notices and [changelog](../CHANGELOG.md).
+   After the reviewed merge to main, check CI, run the full local suite and
+   build from that exact clean commit.
+3. Verify the mounted image, app identity, entitlements and credits.
+   Rehearse installation, upgrade, rollback and removal on a clean Mac
+   account. Record tested systems, gaps and the signing limitations.
+4. Prepare a draft GitHub release with a version tag such as `v1.0.0` on
+   the verified commit. Attach the matching DMG and `SHA256SUMS`. Link to
+   the tagged first-launch instructions. Download both assets and compare
+   them with the originals before publishing.
+5. Publish as a stable release after approval. Check the latest release,
+   tag target and downloaded bytes again before updating the README with
+   direct links, size and checksums. Keep the tag on the packaged commit.
 
 ## Before wider distribution
 

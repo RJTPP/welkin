@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/Welkin_0.1.0-beta.3_aarch64.dmg"><strong>Download Beta 3 (.dmg)</strong></a> ·
-  <a href="#mac-beta">Installation</a> ·
+  <a href="https://github.com/RJTPP/welkin/releases"><strong>Download for Mac</strong></a> ·
+  <a href="#install-on-mac">Installation</a> ·
   <a href="docs/using-welkin.md">User guide</a>
 </p>
 
@@ -29,46 +29,31 @@ Clouds drift over the river. By evening, a stripe of gold crosses the
 notebook and windows light up across the city. Keep Welkin in a corner
 of your desktop and glance over to see how late it’s getting.
 
-## Mac beta
+## Install on Mac
 
-[Beta 3](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.3) targets
-Apple silicon Macs running macOS 13.3 or later. Tested on macOS 27.2.1 only.
-While the beta is private, sign in with a GitHub account that has access.
-You can also [build from source](#build-from-source).
+Welkin targets Apple silicon Macs running macOS 13.3 or later. See the
+[release notes](https://github.com/RJTPP/welkin/releases) for tested versions.
 
-Download the [Mac disk image (16.9 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/Welkin_0.1.0-beta.3_aarch64.dmg)
-and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.3/SHA256SUMS)
-into the same folder. [Verify the download](docs/releasing.md#verify-a-download)
-before opening the disk image. Stop if either check fails.
+1. Download the **DMG** and **SHA256SUMS** from the same release.
+   [Verify the download](docs/releasing.md#verify-a-download). Stop if either check fails.
+2. If you’re upgrading, turn off **Open at login** if enabled, quit Welkin
+   and [back up the app and its settings](docs/releasing.md#upgrade-roll-back-or-remove).
+3. Open the disk image, drag **Welkin.app** to **Applications** and eject the image.
 
 ### Open Welkin for the first time
 
-Open the disk image, drag **Welkin.app** to **Applications**, then eject
-the disk image. Open Welkin from Applications.
+Open Welkin from Applications. The app is ad hoc signed and hasn’t been
+notarized by Apple, so macOS may ask you to allow it.
 
 > [!IMPORTANT]
-> Welkin is ad hoc signed. It lacks a Developer ID signature and Apple notarization.
-> macOS may say it can’t check Welkin for malicious software. If macOS
-> says the app is damaged or will harm your Mac, **stop**.
+> If macOS says Welkin is damaged or will harm your Mac, **stop**.
+> See [Apple’s guide to Mac security alerts](https://support.apple.com/en-us/102445).
 
-<details>
-<summary>What if macOS can’t verify Welkin?</summary>
+If macOS can’t verify Welkin, dismiss the alert. If you trust the source
+and both checks passed, go to **System Settings → Privacy & Security**,
+find Welkin, click **Open Anyway** and confirm.
 
-Dismiss the alert. Choose **Done** if shown.
-Only make an exception if you trust the source and verified the download.
-
-1. Open **System Settings → Privacy & Security** and scroll to **Security**.
-2. Find Welkin and click **Open Anyway**. On some versions, click **Open**
-   first, then **Open Anyway**.
-3. Follow the prompts to confirm **Open** or enter your Mac password.
-
-The option appears for about an hour after you try to open the app.
-The exception applies only to Welkin.
-
-See Apple’s [guide to Mac security alerts](https://support.apple.com/en-us/102445)
-and [app exceptions](https://support.apple.com/guide/mac-help/mh40617/mac).
-
-</details>
+Prefer to skip the exception? [Build Welkin from source](#build-from-source).
 
 ## Make it yours
 
@@ -102,7 +87,10 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-For a standalone app and disk image, follow the
+For a standalone app, run `pnpm tauri build --bundles app` instead of
+`pnpm tauri dev`. Find Welkin.app in `src-tauri/target/release/bundle/macos/`.
+
+For a disk image with bundled credits, follow the
 [Mac packaging guide](docs/releasing.md#build-and-verify). The packaging
 script needs Python 3.11+, the Rust documentation component and a clean
 Git checkout.
@@ -136,5 +124,5 @@ Welkin’s code and artwork share the [MIT license](LICENSE). The
 paintings were generated with OpenAI ImageGen. See [Artwork](docs/artwork.md)
 for their origins and how the renderer lights the scene.
 
-The beta app includes [third-party notices](docs/releasing.md#credits)
+The packaged app includes [third-party notices](docs/releasing.md#credits)
 inside its bundle. Dependencies retain their own licenses.

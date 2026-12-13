@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
+
+- The first stable version brings together offline daylight and moon phases,
+  seasonal scenes, optional holiday decorations and desktop controls for Mac.
+- About shows the installed version and build. Updates remain manual.
+  See [installation](README.md#install-on-mac) and
+  [upgrade and rollback](docs/releasing.md#upgrade-roll-back-or-remove).
 
 - Welkin’s new icon shows the setting sun between two ridges above a lake.
 

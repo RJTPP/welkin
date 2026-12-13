@@ -6,6 +6,8 @@ before starting work.
 
 ## Report a bug or suggest a change
 
+For a suspected vulnerability, [report it privately](SECURITY.md).
+
 Search [existing issues](https://github.com/RJTPP/welkin/issues) first.
 If you find a match, add any new steps or observations there. Otherwise,
 [open an issue](https://github.com/RJTPP/welkin/issues/new/choose).

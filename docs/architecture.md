@@ -5,10 +5,11 @@ material map feed a full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
 recreates GPU resources. The sunset painting is the fallback without WebGL.
 
-The [Mac beta package](releasing.md) builds from a clean Git archive.
+The [Mac package](releasing.md) builds from a clean Git archive.
 [Decision 006](decisions/006-local-packaging.md) covers isolation from
 development builds. [Decision 007](decisions/007-private-beta.md) covers
 the ad hoc beta, bundled credits and manual distribution.
+[Decision 011](decisions/011-stable-mac-packages.md) covers stable builds.
 
 ## Components
 

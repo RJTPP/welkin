@@ -8,11 +8,11 @@ or [build from source](../README.md#build-from-source).
 ## Verify a download
 
 Download the DMG and `SHA256SUMS` from the same trusted prerelease.
-In the folder containing the two files, run these commands for Beta 2.
+In the folder containing the two files, run these commands for Beta 3.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-hdiutil verify Welkin_0.1.0-beta.2_aarch64.dmg
+hdiutil verify Welkin_0.1.0-beta.3_aarch64.dmg
 ```
 
 Stop if either check fails. A matching checksum detects a changed

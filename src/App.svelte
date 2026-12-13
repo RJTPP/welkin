@@ -5,7 +5,8 @@
   import { getCurrentWindow } from '@tauri-apps/api/window'
   import { attachWindow } from './renderer/window'
   import { skyLabel } from './scene/time'
-  import { defaultSettings, readSettings } from './settings'
+  import { defaultSettings, readSettings, needsSetup, type Appearance } from './settings'
+  import { dispatchKey } from './shortcuts'
   import Preview from './Preview.svelte'
   import Settings from './Settings.svelte'
 
@@ -18,6 +19,14 @@
   let failure = $state('')
   let notice = $state('')
   let settings = $state.raw(defaultSettings)
+  let saved = defaultSettings
+  let appearance: Appearance | undefined
+  function previewAppearance(value?: Appearance) {
+    appearance = value
+    const next = value ? { ...saved, ...value } : saved
+    settings = next
+    scene?.configure(next)
+  }
   let scene = $state.raw<ReturnType<typeof attachWindow>>()
   let clickThrough = $state(false)
   let overArt = $state(false)
@@ -71,7 +80,7 @@
 
   $effect(() => {
     if (!desktop || panel) return
-    void invoke('set_faded', { faded }).catch(() => { notice = 'Could not change window opacity.' })
+    void invoke('set_faded', { faded, opacity: settings.opacity, clickThrough }).catch(() => { notice = 'Could not change window opacity.' })
   })
 
   async function configure() {
@@ -80,8 +89,8 @@
     try {
       const next = import.meta.env.VITE_BENCHMARK === '1' ? defaultSettings : await readSettings()
       if (!scene || current !== revision) return
-      settings = next
-      scene.configure(next)
+      saved = next
+      previewAppearance(appearance)
       notice = ''
       if (desktop) {
         await desktop.setAlwaysOnTop(next.alwaysOnTop).catch(() => {
@@ -108,12 +117,18 @@
     }
   }
 
+  function browserPreview(value?: Appearance) {
+    previewAppearance(value)
+    if (!value) void configure()
+  }
+
   function closeSettings(saved: boolean) {
     if (desktop) {
-      void desktop.close()
+      return desktop.destroy()
     } else if (panel) {
       location.search = ''
     } else {
+      previewAppearance()
       modal?.close()
       if (saved) void configure()
     }
@@ -126,9 +141,12 @@
     async function connect() {
       if (desktop) {
         try {
+          listeners.push(await listen<Appearance>('welkin:preview', event => previewAppearance(event.payload)))
           for (const [event, callback] of [
+            ['welkin:preview-end', () => { previewAppearance(); void configure() }],
             ['welkin:settings', () => void configure()],
             ['welkin:interaction', () => void refreshInteraction()],
+            ['welkin:command-error', () => { notice = 'Could not change settings.' }],
             ['welkin:interaction-error', () => { notice = 'Interaction restored. Could not save the change.' }],
           ] as const) {
             const stop = await listen(event, callback)
@@ -143,11 +161,14 @@
       }
       await Promise.all([configure(), refreshInteraction()])
     }
-    void connect()
+    void connect().then(async () => {
+      if (desktop && scene && import.meta.env.VITE_BENCHMARK !== '1' && await needsSetup()) await invoke('offer_setup')
+    }).catch(() => { notice = 'Open Settings to configure your sky.' })
     function reveal() {
       restoreOpacity()
       if (!document.hidden) void refreshInteraction()
     }
+    if (desktop) window.addEventListener('keydown', dispatchKey)
     window.addEventListener('focus', recheckInteraction)
     window.addEventListener('pointerenter', recheckInteraction, true)
     window.addEventListener('resize', restoreOpacity)
@@ -180,6 +201,7 @@
     }
     return () => {
       listeners.forEach(stop => stop())
+      window.removeEventListener('keydown', dispatchKey)
       window.removeEventListener('focus', recheckInteraction)
       window.removeEventListener('pointerenter', recheckInteraction, true)
       window.removeEventListener('resize', restoreOpacity)
@@ -197,7 +219,7 @@
   <main class="panel"><Settings close={closeSettings}/></main>
 {:else}
   <main class:lab>
-    <section aria-label="Welkin" class:failed={!!failure} class:passive={clickThrough} class:faded>
+    <section style:opacity={!desktop ? settings.opacity / 100 * (faded ? 0.42 : 1) : undefined} aria-label="Welkin" class:failed={!!failure} class:passive={clickThrough} class:faded>
       <canvas bind:this={canvas} aria-label={'Illustrated river city · ' + label + ' · ' + time}
         onpointermove={hover} onpointerleave={restoreOpacity} onpointercancel={restoreOpacity}
         onpointerdown={drag}></canvas>
@@ -220,11 +242,11 @@
         {/if}
       </div>
     </section>
-    {#if lab && scene}<Preview change={changePreview} motionSeconds={scene.motionSeconds} />{/if}
+    {#if lab && scene}<Preview animate={settings.motion} change={changePreview} motionSeconds={scene.motionSeconds} />{/if}
   </main>
   {#if editing}
-    <dialog bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>
-      <Settings close={closeSettings}/>
+    <dialog oncancel={e => e.preventDefault()} bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>
+      <Settings close={closeSettings} preview={browserPreview}/>
     </dialog>
   {/if}
 {/if}

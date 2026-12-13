@@ -88,7 +88,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     if (!renderer || document.hidden || state.occluded) return
     const now = sampleTime()
     const elapsed = now.tick - started
-    const still = frozen || motion.matches || state.idle ||
+    const still = frozen || !settings.motion || motion.matches || state.idle ||
       (benchmark && elapsed >= 9000 && elapsed < 18000)
     // A late callback after system sleep samples the current sky immediately.
     // Only advance decoration across ordinary, uninterrupted frame intervals.

@@ -12,6 +12,7 @@ Run from the repository root with Python 3 and Git.
 ```sh
 python3 scripts/check_docs.py
 python3 -B scripts/test_package_macos.py
+python3 -B scripts/test_summarize_benchmark.py
 pnpm check
 pnpm test
 pnpm build

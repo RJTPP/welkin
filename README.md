@@ -81,14 +81,37 @@ motion pauses while the sky and clock still update each minute. After
 sleep, the scene catches up to the current time. Without WebGL 2, the
 clock continues over a still sunset.
 
+## Settings in the Beta 2 candidate
+
+Keep the default hours, enter a location manually or choose a one-time
+lookup at first launch. **General** shows the daylight schedule for your
+clock zone. In **Appearance** and **Window**, preview the clock, opacity,
+motion and window size. **Apply** (⌘S) keeps Settings open. **Save & Close**
+also closes the window. **Cancel** discards only changes since the last
+successful save. Reduce Motion always takes priority.
+
+Open Settings with **⌘,** while Welkin has focus. Use **⌘1**, **⌘2** or
+**⌘3** for the three window sizes, **⌘K** to cycle the clock and **⌘T**
+to toggle Keep on top. **Shortcuts** offers two optional global commands
+for showing or hiding the scene and restoring interaction. Both start
+unassigned.
+
+**About** shows the installed version and opens the releases page in your
+browser on request. Private builds make no automatic update checks.
+The download above is still Beta 1. To try the candidate,
+[build from source](#build-from-source).
+
 ## Privacy
 
 The sky works offline. Only **Use my location** asks macOS Location
 Services for a one-time fix. You can decline and still use all the manual
-controls.
+controls. In the Beta 2 candidate, choose **Cancel request** to stop waiting
+without losing other edits. Entering coordinates also stops a pending
+lookup. If a request times out after 30 seconds, check Location Services
+in System Settings or enter the daylight hours manually.
 
 Welkin rounds coordinates to two decimal places and stores them on your
-Mac when you save. Choose **Clear coordinates** and **Save** to remove
+Mac when you save. Choose **Clear coordinates** and **Apply** to remove
 them. Keep the files in `~/Library/Application Support/app.welkin.desktop/`
 private. The [installation guide](docs/releasing.md) covers backups,
 login startup and removal.

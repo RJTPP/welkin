@@ -31,6 +31,7 @@
       "store:allow-save",
       "core:event:allow-emit",
       "core:window:allow-close",
+      "core:window:allow-destroy",
       "autostart:allow-is-enabled",
       "autostart:allow-enable",
       "autostart:allow-disable"

@@ -5,12 +5,13 @@
   import { onMount, untrack, tick } from 'svelte'
   import { invoke, isTauri } from '@tauri-apps/api/core'
   import { getCurrentWindow } from '@tauri-apps/api/window'
+  import { civilDate, effectiveHemisphere, paintingFor, seasons } from './scene/calendar'
   import { daylightSummary } from './scene/time'
   import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event'
   import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
   import { NewerSettings, defaultSettings, readSettings, appearance, completeSetup, sanitizeSettings, type Appearance, saveSettings, validateSettings } from './settings'
 
-  let { close, preview }: { preview?: (value?: Appearance) => void; close: (saved: boolean) => void | Promise<void> } = $props()
+  let { close, preview, previewDate }: { previewDate?: Date; preview?: (value?: Appearance) => void; close: (saved: boolean) => void | Promise<void> } = $props()
   const native = isTauri()
   const systemZone = $derived.by(() => { now.getTime(); return Intl.DateTimeFormat().resolvedOptions().timeZone })
   const zones = Intl.supportedValuesOf?.('timeZone') ?? []
@@ -82,6 +83,8 @@
   let savedHint = $state(false)
   let confirmClose = $state<HTMLDialogElement>()
   let now = $state(new Date())
+  const hemisphere = $derived(effectiveHemisphere(draft.hemisphere, baseline.latitude))
+  const currentSeason = $derived(paintingFor(civilDate(previewDate ?? now, baseline.timeZone), draft.season, hemisphere, baseline.latitude))
   const value = $derived({
     ...draft,
     latitude: draft.latitude ?? null, longitude: draft.longitude ?? null,
@@ -504,6 +507,27 @@
     {:else if section === 'Appearance'}
       <h2>Appearance</h2>
       <p>Preview changes on the scene before applying them.</p>
+      <label>Season
+        <select bind:value={draft.season}>
+          <option value="automatic">Automatic</option>
+          {#each seasons as season}
+            <option value={season}>{season[0].toUpperCase() + season.slice(1)}</option>
+          {/each}
+          <option value="original">Original</option>
+        </select>
+      </label>
+      {#if draft.season === 'automatic'}
+        <label>Hemisphere
+          <select bind:value={draft.hemisphere}>
+            <option value="automatic">Automatic</option>
+            <option value="north">North</option>
+            <option value="south">South</option>
+          </select>
+        </label>
+        <p>Now showing {currentSeason} · {hemisphere === 'north' ? 'Northern' : 'Southern'} Hemisphere.
+          {#if draft.hemisphere === 'automatic' && !baseline.latitude}Defaults to North without a latitude or at the equator.{/if}
+        </p>
+      {/if}
       <label>Clock
         <select bind:value={draft.clock}>
           <option value="hover">Show on hover</option>
@@ -515,7 +539,16 @@
         <input type="range" min="40" max="100" step="5" bind:value={draft.opacity}/>
       </label>
       <label class="option"><input type="checkbox" bind:checked={draft.motion}/> Animate the scene</label>
+      <label class="option"><input type="checkbox" disabled={!draft.motion || draft.season === 'original'} bind:checked={draft.particles}/> Seasonal particles</label>
+      <p>Petals, fireflies after daylight fades, leaves or light snow. Choose a season to see them.</p>
+      <label class="option"><input type="checkbox" disabled={!draft.motion} bind:checked={draft.passing}/> Passing details</label>
+      <p>Birds, steam, bridge lights or a shooting star after 8–20 minutes of quiet.</p>
       <p>Reduce Motion always takes priority. The sky still follows the time.</p>
+      <h3>Holiday decorations</h3>
+      <label class="option"><input type="checkbox" bind:checked={draft.christmas}/> Christmas</label>
+      <p>A miniature tree beside the mug from December 20 to 26.</p>
+      <label class="option"><input type="checkbox" bind:checked={draft.lunarNewYear}/> Lunar New Year</label>
+      <p>A lantern and red envelope for seven days, starting three days before Lunar New Year (2026–2036).</p>
     {:else if section === 'Shortcuts'}
       <h2>Global shortcuts</h2>
       <p>These work in other apps too. You can also restore interaction from the menu bar.</p>

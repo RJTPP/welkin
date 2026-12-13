@@ -17,3 +17,5 @@ overview to reflect the current design.
 - [006 · Package a clean snapshot for local Mac testing](006-local-packaging.md)
 - [007 · Distribute a private Mac beta](007-private-beta.md)
 - [008 · Rehearse signed updates locally](008-updates.md)
+- [009 · Seasonal paintings](009-seasonal-paintings.md)
+- [010 · Decorative motion](010-decorative-motion.md)

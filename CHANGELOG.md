@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-beta.3 · Unreleased
+
+- Choose a fixed season, Automatic or Original in Appearance. New profiles
+  follow the local calendar. Beta 2 profiles retain the original view.
+- Seasonal particles follow the active painting. Passing details
+  add birds, cup steam, bridge lights and shooting stars after 8–20
+  minutes of quiet. Reduce Motion suppresses both effects.
+- Passing details, Christmas and Lunar New Year start enabled on new
+  installations and Beta 2 upgrades. Each can be turned off in Appearance.
+
 ## 0.1.0-beta.2 · Private beta preview
 
 ### Daylight and Settings

@@ -5,7 +5,7 @@
   import { getCurrentWindow } from '@tauri-apps/api/window'
   import { attachWindow } from './renderer/window'
   import { skyLabel } from './scene/time'
-  import { defaultSettings, readSettings, needsSetup, type Appearance } from './settings'
+  import { defaultSettings, startupSettings, readSettings, needsSetup, type Appearance } from './settings'
   import { dispatchKey } from './shortcuts'
   import Preview from './Preview.svelte'
   import Settings from './Settings.svelte'
@@ -18,8 +18,8 @@
   let editing = $state(false)
   let failure = $state('')
   let notice = $state('')
-  let settings = $state.raw(defaultSettings)
-  let saved = defaultSettings
+  let settings = $state.raw(startupSettings)
+  let saved = startupSettings
   let appearance: Appearance | undefined
   function previewAppearance(value?: Appearance) {
     appearance = value
@@ -246,7 +246,7 @@
   </main>
   {#if editing}
     <dialog oncancel={e => e.preventDefault()} bind:this={modal} aria-label="Welkin settings" onclose={() => editing = false}>
-      <Settings close={closeSettings} preview={browserPreview}/>
+      <Settings close={closeSettings} preview={browserPreview} previewDate={preview}/>
     </dialog>
   {/if}
 {/if}

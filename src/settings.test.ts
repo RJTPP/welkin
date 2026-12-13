@@ -86,3 +86,9 @@ it('round trips legacy data and leaves newer preferences untouched', async () =>
     }
   } finally { vi.unstubAllGlobals() }
 })
+
+it('keeps seasonal selections and ignores unknown choices', () => {
+  expect(sanitizeSettings({ season: 'winter', hemisphere: 'south' }))
+    .toMatchObject({ season: 'winter', hemisphere: 'south' })
+  expect(sanitizeSettings({ season: 'rain', hemisphere: 'east' })).toEqual(defaultSettings)
+})

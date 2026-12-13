@@ -1,3 +1,4 @@
+import { seasons, type Hemisphere, type SeasonChoice } from './scene/calendar'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { emit } from '@tauri-apps/api/event'
 import { LazyStore } from '@tauri-apps/plugin-store'
@@ -11,6 +12,12 @@ export type Settings = {
   clock: 'hidden' | 'hover' | 'always'
   alwaysOnTop: boolean
   fadeOnHover: boolean
+  hemisphere: Hemisphere
+  season: SeasonChoice
+  particles: boolean
+  christmas: boolean
+  lunarNewYear: boolean
+  passing: boolean
   motion: boolean
   opacity: number
 }
@@ -24,8 +31,20 @@ export const defaultSettings: Settings = {
   clock: 'hover',
   alwaysOnTop: true,
   fadeOnHover: false,
+  hemisphere: 'automatic',
+  season: 'automatic',
+  particles: true,
+  christmas: true,
+  lunarNewYear: true,
+  passing: true,
   motion: true,
   opacity: 100,
+}
+
+// A painting may load before the store. Wait for saved preferences before
+// showing optional details, including when a read fails or a preview ends.
+export const startupSettings: Settings = {
+  ...defaultSettings, season: 'original', passing: false, christmas: false, lunarNewYear: false,
 }
 
 function validZone(zone: unknown): zone is string {
@@ -78,6 +97,15 @@ export function sanitizeSettings(value: unknown): Settings {
   if (clock === 'hidden' || clock === 'hover' || clock === 'always') settings.clock = clock
   if (typeof alwaysOnTop === 'boolean') settings.alwaysOnTop = alwaysOnTop
   if (typeof fadeOnHover === 'boolean') settings.fadeOnHover = fadeOnHover
+  const { particles, passing, christmas, lunarNewYear, season, hemisphere } = value as Partial<Settings>
+  if (typeof christmas === 'boolean') settings.christmas = christmas
+  if (typeof lunarNewYear === 'boolean') settings.lunarNewYear = lunarNewYear
+  if (typeof particles === 'boolean') settings.particles = particles
+  if (typeof passing === 'boolean') settings.passing = passing
+  if (hemisphere === 'north' || hemisphere === 'south') settings.hemisphere = hemisphere
+  if (season === 'original' || season === 'automatic' || (season && seasons.some(s => s === season))) {
+    settings.season = season
+  }
   if (typeof motion === 'boolean') settings.motion = motion
   if (typeof opacity === 'number' && Number.isInteger(opacity) && opacity >= 40 && opacity <= 100) settings.opacity = opacity
   return settings
@@ -102,7 +130,11 @@ export async function readSettings(): Promise<Settings> {
     ? await store.get('preferences')
     : JSON.parse(localStorage.getItem(previewKey) ?? 'null')
   if (value && typeof value === 'object' && ('schemaVersion' in value || 'version' in value)) throw new NewerSettings()
-  return sanitizeSettings(value)
+  // Legacy profiles may contain only setupComplete after skipping setup.
+  if (value == null && !(isTauri() && await store.get('setupComplete'))) return { ...defaultSettings }
+  const result = sanitizeSettings(value)
+  if (!value || typeof value !== 'object' || !('season' in value)) result.season = 'original'
+  return result
 }
 
 export async function saveSettings(settings: Settings): Promise<'saved' | 'refresh-needed'> {
@@ -110,7 +142,10 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
   if (error) throw new Error(error)
   const value = sanitizeSettings(settings)
   if (isTauri()) {
-    const previous = await readSettings()
+    const baseline = await readSettings()
+    const previous = await store.get('preferences') ?? {
+      ...baseline, setupPending: await needsSetup(),
+    }
     try {
       await store.set('preferences', value)
       await store.save()
@@ -136,25 +171,23 @@ export async function saveSettings(settings: Settings): Promise<'saved' | 'refre
   return 'saved'
 }
 
-export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'>
+export type Appearance = Pick<Settings,'clock'|'motion'|'opacity'|'particles'|'passing'|'christmas'|'lunarNewYear'|'season'|'hemisphere'>
 
-export function appearance({ clock, motion, opacity }: Settings): Appearance {
-  return { clock, motion, opacity }
+export function appearance({ clock, motion, opacity, particles, passing, christmas, lunarNewYear, season, hemisphere }: Settings): Appearance {
+  return { clock, motion, opacity, particles, passing, christmas, lunarNewYear, season, hemisphere }
 }
 
 export async function needsSetup() {
   await checkFormat()
-  return isTauri() && await store.get('preferences') == null && !(await store.get('setupComplete'))
+  if (!isTauri() || await store.get('setupComplete')) return false
+  const preferences = await store.get<{ setupPending?: boolean }>('preferences')
+  return preferences == null || preferences.setupPending === true
 }
 
 export async function completeSetup() {
   if (!isTauri()) return
-  await checkFormat()
-  await store.set('setupComplete', true)
-  try {
-    await store.save()
-  } catch (error) {
-    await store.set('setupComplete', false)
-    throw error
-  }
+  if (!(await needsSetup())) return
+  // A menu-only write may already contain a clock or window preference.
+  // The normal save path clears the transient setupPending flag.
+  await saveSettings(await readSettings())
 }

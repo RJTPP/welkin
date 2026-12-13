@@ -216,7 +216,14 @@ fn change_preference(app: &tauri::AppHandle, action: &str) -> Result<(), ()> {
     {
         return Err(());
     }
-    let mut next = previous.clone().unwrap_or_default();
+    let mut next = previous.clone().unwrap_or_else(|| {
+        // A first menu write must preserve the new-install season default.
+        if store.get("setupComplete").and_then(|v| v.as_bool()) == Some(true) {
+            serde_json::json!({"season": "original"})
+        } else {
+            serde_json::json!({"season": "automatic", "setupPending": true})
+        }
+    });
     edit_preference(&mut next, action);
     store.set("preferences", next);
     if store.save().is_err() {

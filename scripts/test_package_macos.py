@@ -67,12 +67,12 @@ class PackageTests(unittest.TestCase):
     @patch.object(package.notices, "generate")
     @patch.object(package, "run")
     def test_build_is_local_and_locked(self, run, generate):
-        package.build(self.root, "0.1.0-beta.2")
+        package.build(self.root, "0.1.0-beta.3")
         install, build = run.call_args_list
         generate.assert_called_once_with(self.root, install.kwargs["env"])
         config = json.loads(build.args[build.args.index("--config") + 1])
         self.assertEqual(config["version"], "0.1.0")
-        self.assertEqual(config["bundle"]["macOS"]["bundleVersion"], "2")
+        self.assertEqual(config["bundle"]["macOS"]["bundleVersion"], "3")
         self.assertEqual(config["bundle"]["resources"], {"credits/": "credits/"})
         self.assertIn("--frozen-lockfile", install.args)
         self.assertEqual(build.args[-2:], ("--", "--locked"))
@@ -92,19 +92,19 @@ class PackageTests(unittest.TestCase):
                 package.check_location_entitlement(plistlib.dumps(values))
 
     def test_location_usage_descriptions(self):
-        info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="2",
+        info = dict(CFBundleIdentifier="app.welkin.desktop", CFBundleVersion="3",
                     CFBundleShortVersionString="0.1.0", LSMinimumSystemVersion="13.3",
                     NSLocationDefaultAccuracyReduced=True,
                     NSLocationUsageDescription="Daylight",
                     NSLocationWhenInUseUsageDescription="Daylight")
-        package.check_identity(info, "0.1.0-beta.2")
+        package.check_identity(info, "0.1.0-beta.3")
         for value in (None, False, 1, "true"):
             with self.assertRaisesRegex(ValueError, "reduced location accuracy"):
-                package.check_identity({**info, "NSLocationDefaultAccuracyReduced": value}, "0.1.0-beta.2")
+                package.check_identity({**info, "NSLocationDefaultAccuracyReduced": value}, "0.1.0-beta.3")
         for key in ("NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription"):
             for invalid in (None, " ", 123):
                 with self.assertRaisesRegex(ValueError, "location usage"):
-                    package.check_identity({**info, key: invalid}, "0.1.0-beta.2")
+                    package.check_identity({**info, key: invalid}, "0.1.0-beta.3")
 
     def test_numeric_mac_versions(self):
         self.assertEqual(package.mac_versions("1.2.3-beta.12"), ("1.2.3", "12"))

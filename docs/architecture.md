@@ -181,3 +181,19 @@ one. Quiet time survives short pauses. Interrupted events are discarded.
 The ten-minute cloud phase wraps independently. With motion disabled,
 the clock and astronomical lighting still update. See the
 [ambient motion decision](decisions/003-ambient-motion.md).
+
+## Holiday decorations
+
+[Holiday dates](../src/scene/holidays.ts) follow the same local calendar
+as the season. Each holiday is opt-in. Christmas runs December 20–26.
+Lunar New Year runs from three days before through three days after
+the first day of the first lunar month. The table contains individual
+dates for 2026–2036 checked against the
+[Hong Kong Observatory calendars](https://www.hko.gov.hk/en/gts/time/conversion.htm)
+on December 13, 2026. Other years omit this decoration. The app bundles
+only the date values. Extend the table and its boundary tests together.
+
+The compositor rasterizes [room details](artwork.md#holiday-decorations)
+once when activated and draws small premultiplied textures after steam.
+The tree uses 117 KiB and the lantern and envelope together use 275 KiB.
+An unavailable layer is skipped. No additional timer or request is needed.

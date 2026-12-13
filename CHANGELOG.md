@@ -8,6 +8,9 @@
 - Seasonal particles follow the active painting. Optional Passing details
   add birds, cup steam, bridge lights and shooting stars.
 
+- Turn on Christmas or Lunar New Year decorations separately in Appearance.
+  Both are off by default and work with every season and Original.
+
 ## 0.1.0-beta.2 · Private beta preview
 
 ### Daylight and Settings

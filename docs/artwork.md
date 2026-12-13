@@ -94,3 +94,11 @@ and dusk, including the narrow spaces around the lamp and hanging vine.
 The application icon is an original vector drawing. Generate the macOS
 and PNG variants from `src-tauri/icons/window.svg` with `pnpm tauri icon`
 in a temporary output directory and copy the two icon files back.
+
+## Holiday decorations
+
+The [miniature tree, lantern and envelope](../src/renderer/decorations.ts)
+are original drawings made from paths, gradients and transparent shadows.
+The project’s MIT license covers them. They use the same 1536 × 1024
+coordinates as the desk and vine. No external holiday images or fonts
+are required.

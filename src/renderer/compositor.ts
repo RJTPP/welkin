@@ -1,3 +1,7 @@
+import type { Holiday } from '../scene/holidays'
+import { decorations } from './decorations'
+import decorationVertex from './decoration.vert?raw'
+import decorationFragment from './decoration.frag?raw'
 import type { Painting } from '../scene/calendar'
 import type { Passage } from '../scene/passing'
 import particleVertex from './particles.vert?raw'
@@ -67,7 +71,14 @@ export class Compositor {
   private baseBytes = 0
   private variant?: WebGLTexture
 
-  get textureBytes() { return this.baseBytes + (this.variant ? 1536 * 1024 * 4 : 0) }
+  private decor?: ReturnType<Compositor['createDecor']>
+  private active: Holiday[] = []
+  private layers: { texture: WebGLTexture; x: number; y: number; width: number; height: number }[] = []
+
+  get textureBytes() {
+    const extra = this.layers.reduce((sum, layer) => sum + layer.width * layer.height * 4, 0)
+    return this.baseBytes + (this.variant ? 1536 * 1024 * 4 : 0) + extra
+  }
 
   constructor(canvas: HTMLCanvasElement, paintings: Paintings) {
     const gl = canvas.getContext('webgl2', {
@@ -139,10 +150,78 @@ export class Compositor {
     gl.uniform1i(this.locations.season, this.season)
   }
 
-  draw(sky: Sky, seconds: number, passage?: Passage, particles?: number) {
+  private createDecor() {
+    const gl = this.gl
+    const program = link(gl, decorationFragment, decorationVertex)
+    try {
+      return { program, ...uniforms(gl, program, 'rect', 'detail', 'night') }
+    } catch (error) {
+      gl.deleteProgram(program)
+      throw error
+    }
+  }
+
+  private updateDecor(holidays: Holiday[]) {
+    const gl = this.gl
+    if (this.active.length === holidays.length && holidays.every((h, i) => this.active[i] === h)) return
+    this.active = [...holidays]
+    for (const layer of this.layers) gl.deleteTexture(layer.texture)
+    this.layers = []
+    if (!holidays.length) return
+    try {
+      this.decor ??= this.createDecor()
+    } catch {
+      return // Optional shader unavailable. Keep drawing the window.
+    }
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    try {
+      for (const key of holidays) for (const { x, y, width, height, paint } of decorations[key]) {
+        const cutout = document.createElement('canvas')
+        try {
+          cutout.width = width
+          cutout.height = height
+          const brush = cutout.getContext('2d')
+          if (!brush) continue
+          brush.translate(-x, -y)
+          paint(brush)
+          const texture = this.upload(4, cutout)
+          this.layers.push({ x, y, width, height, texture })
+        } catch {
+          // Skip this prop until the next date/selection change or context restore.
+        } finally {
+          cutout.width = 0
+        }
+      }
+    } finally {
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    }
+  }
+
+  draw(sky: Sky, seconds: number, passage?: Passage, particles?: number, holidays: Holiday[] = []) {
+    const { gl } = this
+    if (gl.isContextLost() || !gl.drawingBufferWidth || !gl.drawingBufferHeight) return
+    this.drawScene(sky, seconds, passage, particles)
+    if (!holidays.length && !this.active.length) return
+    this.updateDecor(holidays)
+    if (!this.decor || !this.layers.length) return
+    gl.useProgram(this.decor.program)
+    gl.uniform1i(this.decor.detail, 4)
+    gl.uniform1f(this.decor.night, sky.night)
+    gl.activeTexture(gl.TEXTURE4)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    for (const layer of this.layers) {
+      gl.bindTexture(gl.TEXTURE_2D, layer.texture)
+      gl.uniform4f(this.decor.rect, layer.x, layer.y, layer.width, layer.height)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
+    gl.disable(gl.BLEND)
+    gl.useProgram(this.program)
+  }
+
+  private drawScene(sky: Sky, seconds: number, passage?: Passage, particles?: number) {
     const { gl, locations } = this
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
-    if (gl.isContextLost() || !width || !height) return
     if (width !== this.viewportWidth || height !== this.viewportHeight) {
       gl.viewport(0, 0, width, height)
       this.viewportWidth = width
@@ -193,6 +272,8 @@ export class Compositor {
 
   dispose() {
     this.gl.useProgram(null)
+    if (this.decor) this.gl.deleteProgram(this.decor.program)
+    for (const layer of this.layers) this.gl.deleteTexture(layer.texture)
     if (this.variant) this.gl.deleteTexture(this.variant)
     for (const texture of this.textures) this.gl.deleteTexture(texture)
     if (this.particles) this.gl.deleteProgram(this.particles)

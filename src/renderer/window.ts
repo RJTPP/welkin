@@ -1,3 +1,4 @@
+import { holidaysFor, type Holiday } from '../scene/holidays'
 import { PassingDetails } from '../scene/passing'
 import { Compositor } from './compositor'
 import { invoke, isTauri } from '@tauri-apps/api/core'
@@ -89,11 +90,14 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     timer = window.setTimeout(redraw, delay)
   }
 
+  let holidays: Holiday[] = []
   let requested: Painting | undefined
   let revision = 0
   let pending: HTMLImageElement | null | undefined
   function selectPainting(instant: Date, target: Compositor) {
-    const choice = paintingFor(civilDate(instant, settings.timeZone), settings.season,
+    const date = civilDate(instant, settings.timeZone)
+    holidays = holidaysFor(date, settings)
+    const choice = paintingFor(date, settings.season,
       settings.hemisphere, settings.latitude)
     if (requested === choice) {
       if (pending === undefined) return
@@ -157,7 +161,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     const passage = events.advance(delta, settings.motion && settings.passing, sky)
     const particles = settings.particles && settings.season !== 'original' && !still
     if (particles) particleSeconds += delta
-    renderer.draw(sky, phase, still ? undefined : passage, particles ? particleSeconds : undefined)
+    renderer.draw(sky, phase, still ? undefined : passage, particles ? particleSeconds : undefined, holidays)
     measure?.record(performance.now() - now.tick)
     schedule(still)
   }

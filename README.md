@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/Welkin_0.1.0-beta.1_aarch64.dmg"><strong>Download Beta 1 (.dmg)</strong></a> ·
+  <a href="https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.2/Welkin_0.1.0-beta.2_aarch64.dmg"><strong>Download Beta 2 (.dmg)</strong></a> ·
   <a href="#mac-beta">Installation</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="#privacy">Privacy</a> ·
@@ -81,7 +81,7 @@ motion pauses while the sky and clock still update each minute. After
 sleep, the scene catches up to the current time. Without WebGL 2, the
 clock continues over a still sunset.
 
-## Settings in the Beta 2 candidate
+## Settings
 
 Keep the default hours, enter a location manually or choose a one-time
 lookup at first launch. **General** shows the daylight schedule for your
@@ -104,14 +104,12 @@ unassigned.
 
 **About** shows the installed version and opens the releases page in your
 browser on request. Private builds make no automatic update checks.
-The download above is still Beta 1. To try the candidate,
-[build from source](#build-from-source).
 
 ## Privacy
 
 The sky works offline. Only the location button asks macOS Location
 Services for a one-time fix. You can decline and still use all the manual
-controls. In the Beta 2 candidate, choose **Cancel request** to stop waiting
+controls. Choose **Cancel request** to stop waiting
 without losing other edits. Entering coordinates also stops a pending
 lookup. If a request times out after 30 seconds, check Location Services
 in System Settings or enter the daylight hours manually.
@@ -130,12 +128,12 @@ login startup and removal.
 Welkin targets Apple silicon Macs running macOS 13.3 or later. Local
 testing has covered macOS 27.2.1. Earlier versions remain unverified.
 
-[Welkin v0.1.0-beta.1](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.1)
+[Welkin v0.1.0-beta.2](https://github.com/RJTPP/welkin/releases/tag/v0.1.0-beta.2)
 is available for private testing. Sign in to GitHub with an account that
 has access to this repository.
 
-Download the [Mac disk image (9.3 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/Welkin_0.1.0-beta.1_aarch64.dmg)
-and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.1/SHA256SUMS)
+Download the [Mac disk image (9.5 MiB)](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.2/Welkin_0.1.0-beta.2_aarch64.dmg)
+and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v0.1.0-beta.2/SHA256SUMS)
 into the same folder. [Verify the download](docs/releasing.md#verify-a-download)
 before opening the disk image. Stop if either check fails.
 

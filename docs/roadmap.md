@@ -1,15 +1,11 @@
 # Roadmap
 
-Welkin is a small illustrated window for Mac. The light changes with the
-local day so you can tell the time of day at a glance.
-
 ## 1.0 scope
 
-- Show an illustrated skyline with continuous changes in daylight.
-- Follow local sunrise, sunset and moon phase with an offline setup option.
-- Support different window sizes, clock visibility and reduced motion.
-- Check resource use while visible, hidden and returning from sleep.
-- Rehearse [installation and recovery](releasing.md) on Apple silicon.
+[Welkin 1.0.0](https://github.com/RJTPP/welkin/releases/tag/v1.0.0) shipped
+for Apple silicon Macs. It includes offline daylight and moon phases,
+seasonal paintings, optional motion and decorations, and a resizable
+desktop window. See [Using Welkin](using-welkin.md) for controls.
 
 ## Distribution and testing
 
@@ -22,5 +18,5 @@ systems and limitations. Priorities include the oldest target, real sleep
 and wake, battery use across a workday, external displays, location
 permission and login startup.
 
-See the [vision](vision.md) and [design principles](design-principles.md)
+See the [vision](vision.md) and [design principles](vision.md#design-principles)
 for the reasoning behind these goals.

@@ -4,6 +4,8 @@ in vec2 uv;
 out vec4 color;
 
 uniform sampler2D master;
+uniform sampler2D original;
+uniform int season;
 uniform sampler2D daylight;
 uniform sampler2D regions;
 uniform vec2 sun;
@@ -180,7 +182,7 @@ vec3 interior(vec3 ink, float wood) {
     vec3 grainSample = texture(master,grainUV).rgb;
     ink = mix(ink,grainSample,wood * patchWeight);
     float warm = smoothstep(.02,.44,ink.r - ink.b);
-    vec3 neutral = mix(ink, ink.g * vec3(1.06,1.,.98), warm * .81);
+    vec3 neutral = mix(ink, ink.g * vec3(1.06,1.,.98), warm * (season == 0 ? .81 : .81 - .41 * smoothstep(-3., 15., altitude)));
     // The blue channel preserves grain under the copper light on the desk.
     float relief = (ink.g - .5 * (textureOffset(master,uv,ivec2(0,-4)).g
                                    + textureOffset(master,uv,ivec2(0,4)).g)) * (1. - patchWeight);
@@ -238,6 +240,14 @@ vec3 flock(vec3 background) {
     return background;
 }
 
+// Roll highlights into the available range while retaining channel ratios.
+vec3 shoulder(vec3 rgb) {
+    float peak = max(rgb.r,max(rgb.g,rgb.b));
+    float excess = max(peak - .70, 0.);
+    float mapped = .70 + .29 * (1. - exp(-excess/.29));
+    return peak > .70 ? rgb * (mapped/peak) : rgb;
+}
+
 void main() {
     vec3 ink = texture(master, uv).rgb;
     vec3 mask = texture(regions, uv).rgb;
@@ -257,6 +267,59 @@ void main() {
     float edge = smoothstep(.54,.58,uv.y) * smoothstep(.46,.61,uv.x);
     float sky = mask.r * mix(1.,smoothstep(.31,.48,ink.r),edge);
     outside = mix(outside,skyLight(cleanSky(ink)),sky);
+    vec3 lit = interior(ink,wood);
+    bool seasonal = season == 1 || season == 3;
+    bool autumn = season == 3;
+    // Only daylight and twilight. At night take the original path.
+    if (season != 0 && altitude > -3.) {
+        lit = mix(lit, shoulder(lit), smoothstep(-3.,8.,altitude));
+        float activeLight = smoothstep(-3., 2., altitude);
+        // Keep green pigment out of the room's sunset-neutralization pass.
+        float green = smoothstep(.035,.19,ink.g-ink.b);
+        float leafMask = max(leaves,plant) * green * (1.-mask.b);
+        vec3 leaf = ink * vec3(.69, .83, .78) + vec3(.012,.018,.035);
+        leaf *= mix(vec3(.83,.88,1.),vec3(1.08,1.11,1.06),day);
+        leaf += vec3(.028,.032,.023)*day;
+        lit = mix(lit,shoulder(leaf),activeLight*leafMask);
+        // Pink petals have more blue relative to green than amber panes.
+        // Keep the existing skyline for windows, walls and the river.
+        float pink = smoothstep(.018,.145,ink.r-ink.g)
+                   * smoothstep(-.094,.002,ink.b-ink.g)
+                   * smoothstep(.30,.62,ink.r);
+        float garden = smoothstep(.022,.09,ink.g-ink.b)
+                     * smoothstep(-.01,.045,ink.g-ink.r)
+                     * smoothstep(.26,.46,ink.g);
+        float vegetation = max(pink,garden) * (1.-water) * (1.-sky)
+                         * smoothstep(.60,.625,uv.y);
+        vec3 foliageColor = mix(ink,ink*vec3(1.02,1.09,1.10)+vec3(.035,.045,.05),day);
+        foliageColor *= mix(vec3(.83,.82,.90),vec3(1.),day);
+        foliageColor += vec3(.012,.045,.085)*morning*(1.-day);
+        float distant = 1.-smoothstep(.61,.78,uv.y);
+        foliageColor = mix(foliageColor,vec3(.55,.63,.76),distant*.29);
+        outside = mix(outside,shoulder(foliageColor),activeLight*vegetation);
+    }
+    // Treat clusters of warm seasonal pigment separately from isolated panes.
+    if (seasonal && uv.y>.60 && uv.y<.8 && room==0. && sky==0. && water==0.) {
+        float coverage=0.;
+        for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+            vec3 p=texture(master,uv+vec2(x,y)*vec2(6./1536.,5./1024.)).rgb;
+            coverage+=smoothstep(.06,.21,p.r-p.g)*smoothstep(.23,.49,p.r);
+        }
+        float clusterWeight=smoothstep(1.5,5.5,coverage);
+        float tint=smoothstep(.045,.17,ink.r-ink.g)*smoothstep(.24,.47,ink.r);
+        vec3 ref=texture(original,uv).rgb;
+        float pane=smoothstep(.32,.52,ref.r)*smoothstep(-.08,.06,ref.r-ref.b);
+        float canopy=clusterWeight*tint*(1.-pane)*smoothstep(.60,.631,uv.y);
+        if(autumn) {
+            vec3 pigment=ink*vec3(1.04,1.14,1.04)+vec3(.03,.04,.018);
+            pigment*=mix(vec3(.80,.78,.86),vec3(1.),day);
+            pigment+=vec3(.012,.03,.06)*morning*(1.-day);
+            pigment=mix(pigment,vec3(.54,.58,.72),.32*(1.-smoothstep(.61,.78,uv.y)));
+            outside=mix(outside,shoulder(pigment),.77*canopy*smoothstep(-3.,4.,altitude));
+        }
+        float hot=smoothstep(.23,.68,max(outside.r,outside.g));
+        outside*=1.-.19*night*hot*canopy;
+    }
     if (flight >= 0.) outside = flock(outside);
-    color = vec4(mix(outside,interior(ink,wood),room),1.);
+    color = vec4(mix(outside,lit,room),1.);
 }

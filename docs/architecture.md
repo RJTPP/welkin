@@ -1,6 +1,6 @@
 # Architecture
 
-The current Tauri shell hosts a Svelte canvas. Two bundled paintings and a
+The current Tauri shell hosts a Svelte canvas. Two base paintings and a
 material map feed a single full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
 recreates GPU resources. The sunset painting is the fallback without WebGL.
@@ -58,6 +58,12 @@ The hidden document stays suspended until WebKit reports it visible.
 See the decisions on [desktop rendering](decisions/001-desktop-rendering.md),
 [lighting](decisions/002-scene-lighting.md) and
 [ambient motion](decisions/003-ambient-motion.md).
+
+## Seasonal paintings
+
+[Season selection](decisions/009-seasonal-paintings.md) follows the local
+calendar or a fixed override. The desktop benchmark reports base texture
+storage. Add 6 MiB when a separate seasonal painting is active.
 
 ## Mac window
 

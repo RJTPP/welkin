@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Choose a fixed season, Automatic or Original in Appearance. New profiles
+  follow the local calendar. Upgrades retain the original view.
+
 - Enable Passing details in Appearance for occasional birds in daylight.
 
 ## 0.1.0-beta.2 · Private beta preview

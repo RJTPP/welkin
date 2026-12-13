@@ -3,7 +3,8 @@ import { Compositor } from './compositor'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { defaultSettings, type Settings } from '../settings'
 import { LOOP_SECONDS } from '../scene/motion'
-import { loadPaintings } from '../scene/painting'
+import { civilDate, paintingFor, type Painting } from '../scene/calendar'
+import { loadPainting, loadPaintings } from '../scene/painting'
 import { skyAt } from '../scene/time'
 import { startMeasurement } from './benchmark'
 
@@ -25,7 +26,7 @@ function interrupted(start: Sample, end: Sample) {
 
 export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: string) => void) {
   let renderer: Compositor | undefined
-  let settings = defaultSettings
+  let settings: Settings = { ...defaultSettings, season: 'original' }
   let preview: Date | undefined
   const events = new PassingDetails()
   let phase = 0
@@ -87,6 +88,42 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     timer = window.setTimeout(redraw, delay)
   }
 
+  let requested: Painting | undefined
+  let revision = 0
+  let pending: HTMLImageElement | null | undefined
+  function selectPainting(instant: Date, target: Compositor) {
+    const choice = paintingFor(civilDate(instant, settings.timeZone), settings.season,
+      settings.hemisphere, settings.latitude)
+    if (requested === choice) {
+      if (pending === undefined) return
+      const image = pending
+      pending = undefined
+      try {
+        if (image) target.setPainting(choice, image)
+        else target.setPainting('original')
+      } catch {
+        target.setPainting('original')
+      }
+      return
+    }
+    pending = undefined
+    requested = choice
+    const id = ++revision
+    if (choice === 'original' || choice === 'summer') {
+      target.setPainting(choice)
+      return
+    }
+    // Keep the previous complete image until the selected one has decoded.
+    void loadPainting('/' + choice + '.png').catch(() => null).then(image => {
+      if (revision !== id || renderer !== target) return
+      // A hidden scene may have crossed midnight or received new settings.
+      // Re-evaluate on a visible draw before committing a decoded texture.
+      pending = image
+      lastSecond = NaN
+      redraw()
+    })
+  }
+
   function redraw() {
     clearTimeout(timer)
     if (!renderer || document.hidden || state.occluded) return
@@ -114,6 +151,7 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
     if (!sky || lastSecond !== second) {
       lastSecond = second
       sky = skyAt(instant, settings)
+      selectPainting(instant, renderer)
     }
     const passage = events.advance(delta, settings.motion && settings.passing, sky)
     renderer.draw(sky, phase, still ? undefined : passage)
@@ -137,6 +175,8 @@ export function attachWindow(canvas: HTMLCanvasElement, onFailure: (reason: stri
       const paintings = await loadPaintings()
       if (id !== generation) return
       resize()
+      requested = undefined
+      lastSecond = NaN
       renderer = new Compositor(canvas, paintings)
       void poll()
       if (benchmark) measure = startMeasurement(canvas, renderer.textureBytes)

@@ -5,6 +5,12 @@ The [sunset scene](../public/master-02.png) came from a text description.
 The [daylight sky](../public/daylight.png) used that scene as its sole
 visual reference. Both retain their embedded provenance data.
 
+The [Spring](../public/spring.png), [Autumn](../public/autumn.png) and
+[Winter](../public/winter.png) paintings were generated with OpenAI
+ImageGen using the sunset artwork as reference. Summer uses the original
+sunset painting with seasonal lighting. Choose Original for the earlier
+lighting. Each additional active painting adds one 6 MiB texture.
+
 Welkin’s [MIT license](../LICENSE) covers the project’s rights in the
 paintings, app icon, scene captures and animations. Third-party materials
 retain their own licenses.
@@ -38,7 +44,7 @@ glint on the water. The pale disc on the left at 17:45 is the rising moon.
 
 ## How to change the light
 
-The compositor uploads two paintings and one generated material map. All
+The base compositor uploads two paintings and one generated material map. All
 three use 1536 × 1024 RGBA8 textures, totaling 18 MiB before framebuffers
 and temporary allocations. The static fallback shows the original sunset.
 

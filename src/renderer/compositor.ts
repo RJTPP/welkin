@@ -1,5 +1,7 @@
 import type { Painting } from '../scene/calendar'
 import type { Passage } from '../scene/passing'
+import particleVertex from './particles.vert?raw'
+import particleFragment from './particles.frag?raw'
 import vertex from './quad.vert?raw'
 import skyFragment from './sky.frag?raw'
 import { materialMap, type Paintings } from '../scene/painting'
@@ -8,7 +10,7 @@ import type { skyAt } from '../scene/time'
 
 type Sky = Readonly<ReturnType<typeof skyAt>>
 
-function link(gl: WebGL2RenderingContext, fragment: string) {
+function link(gl: WebGL2RenderingContext, fragment: string, vertexSource = vertex) {
   const program = gl.createProgram()
   if (!program) throw new Error('Could not create a WebGL program.')
   try {
@@ -27,7 +29,7 @@ function link(gl: WebGL2RenderingContext, fragment: string) {
         gl.deleteShader(shader)
       }
     }
-    attach(gl.VERTEX_SHADER, vertex)
+    attach(gl.VERTEX_SHADER, vertexSource)
     attach(gl.FRAGMENT_SHADER, fragment)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -59,6 +61,9 @@ export class Compositor {
   private lastSky?: Sky
   private viewportWidth = 0
   private viewportHeight = 0
+  private season = 0
+  private readonly particles
+  private readonly particleLocations
   private baseBytes = 0
   private variant?: WebGLTexture
 
@@ -73,10 +78,14 @@ export class Compositor {
     this.program = link(gl, skyFragment)
     let map: HTMLCanvasElement | undefined
     try {
+      this.particles = link(gl, particleFragment, particleVertex)
+      this.particleLocations = uniforms(gl, this.particles, 'season', 'seconds', 'vapor', 'master', 'regions', 'night', 'lamps')
+      gl.useProgram(this.particles)
+      gl.uniform1i(this.particleLocations.regions, 2)
       map = materialMap()
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
-        'original', 'season', 'flight', 'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
+        'original', 'season', 'eventKind', 'flight', 'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
         'master', 'daylight', 'regions')
       let bytes = 0
       const upload = (source: HTMLImageElement | HTMLCanvasElement, name: 'master' | 'daylight' | 'regions') => {
@@ -126,10 +135,11 @@ export class Compositor {
     this.variant = undefined
     if (image) this.variant = this.upload(3, image)
     gl.uniform1i(this.locations.master, image ? 3 : 0)
-    gl.uniform1i(this.locations.season, { original: 0, spring: 1, summer: 2, autumn: 3, winter: 4 }[choice])
+    this.season = { original: 0, spring: 1, summer: 2, autumn: 3, winter: 4 }[choice]
+    gl.uniform1i(this.locations.season, this.season)
   }
 
-  draw(sky: Sky, seconds: number, passage?: Passage) {
+  draw(sky: Sky, seconds: number, passage?: Passage, particles?: number) {
     const { gl, locations } = this
     const { drawingBufferWidth: width, drawingBufferHeight: height } = gl
     if (gl.isContextLost() || !width || !height) return
@@ -152,16 +162,40 @@ export class Compositor {
       this.lastSky = sky
     }
     const motion = motionAt(seconds)
+    gl.uniform1i(locations.eventKind, passage ? { birds: 1, steam: 0, traffic: 3, meteor: 4 }[passage.kind] : 0)
     gl.uniform1f(locations.flight, passage?.progress ?? -1)
     gl.uniform1f(locations.cycle, motion.angle)
     gl.uniform4f(locations.cloudOrigins, motion.bankX, motion.bankY, motion.wispsX, motion.wispsY)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    const showParticles = particles !== undefined && this.season !== 0 && (this.season !== 2 || sky.lamps > 0)
+    if (!showParticles && passage?.kind !== 'steam') return
+
+    const loc = this.particleLocations
+    gl.useProgram(this.particles)
+    gl.uniform1i(loc.master, this.variant ? 3 : 0)
+    gl.uniform1i(loc.season, this.season)
+    gl.uniform1f(loc.seconds, particles ?? 0)
+    gl.uniform1f(loc.night, sky.night)
+    gl.uniform1f(loc.lamps, sky.lamps)
+    gl.enable(gl.BLEND)
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
+    if (showParticles) {
+      gl.uniform1f(loc.vapor, -1)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, [0, 13, 12, 8, 112][this.season])
+    }
+    if (passage?.kind === 'steam') {
+      gl.uniform1f(loc.vapor, passage.progress)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
+    gl.disable(gl.BLEND)
+    gl.useProgram(this.program)
   }
 
   dispose() {
     this.gl.useProgram(null)
     if (this.variant) this.gl.deleteTexture(this.variant)
     for (const texture of this.textures) this.gl.deleteTexture(texture)
+    if (this.particles) this.gl.deleteProgram(this.particles)
     this.gl.deleteProgram(this.program)
   }
 }

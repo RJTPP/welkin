@@ -539,8 +539,10 @@
         <input type="range" min="40" max="100" step="5" bind:value={draft.opacity}/>
       </label>
       <label class="option"><input type="checkbox" bind:checked={draft.motion}/> Animate the scene</label>
+      <label class="option"><input type="checkbox" disabled={!draft.motion || draft.season === 'original'} bind:checked={draft.particles}/> Seasonal particles</label>
+      <p>Petals, fireflies after daylight fades, leaves or light snow. Choose a season to see them.</p>
       <label class="option"><input type="checkbox" disabled={!draft.motion} bind:checked={draft.passing}/> Passing details</label>
-      <p>Occasional birds in daylight, with 8–20 minutes of quiet between appearances.</p>
+      <p>Birds, steam, bridge lights or a shooting star after 8–20 minutes of quiet.</p>
       <p>Reduce Motion always takes priority. The sky still follows the time.</p>
     {:else if section === 'Shortcuts'}
       <h2>Global shortcuts</h2>

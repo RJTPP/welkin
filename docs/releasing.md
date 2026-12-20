@@ -46,8 +46,8 @@ plutil -p Welkin.app/Contents/Info.plist
 ```
 
 Expect `Signature=adhoc`, `arm64`, `app.welkin.desktop`, a minimum system
-version of 13.3 and numeric Mac versions. For Welkin 1.0.0, expect
-`CFBundleShortVersionString` to be `1.0.0` and `CFBundleVersion` to be `4`.
+version of 13.3 and numeric Mac versions. For the Welkin 1.1.0 candidate, expect
+`CFBundleShortVersionString` to be `1.1.0` and `CFBundleVersion` to be `5`.
 Confirm About shows the same version and build. Record the full commit,
 tool versions, build Mac, file sizes and checksums for each run. Disk image
 hashes can differ between builds. Inspect the mounted contents, metadata

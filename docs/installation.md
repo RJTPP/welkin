@@ -8,8 +8,8 @@ or [build from source](../README.md#build-from-source).
 
 ## Verify a download
 
-Download [Welkin 1.0.0](https://github.com/RJTPP/welkin/releases/download/v1.0.0/Welkin_1.0.0_aarch64.dmg)
-and its [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.0.0/SHA256SUMS).
+Download [Welkin 1.1.0](https://github.com/RJTPP/welkin/releases/download/v1.1.0/Welkin_1.1.0_aarch64.dmg)
+and its [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.1.0/SHA256SUMS).
 For [other releases](https://github.com/RJTPP/welkin/releases), use both files
 from the same release and substitute the exact DMG filename below.
 
@@ -17,14 +17,14 @@ Open Terminal in the folder containing both files and run both checks.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-hdiutil verify Welkin_1.0.0_aarch64.dmg
+hdiutil verify Welkin_1.1.0_aarch64.dmg
 ```
 
-**Stop if either check fails.** For 1.0.0, the disk image is 17,728,115 bytes
+**Stop if either check fails.** For 1.1.0, the disk image is 17,731,014 bytes
 and the checksum file contains this line.
 
 ```text
-1f03b55885255b3383c4a9cde40e5a372cbaa90bb12e34819d66834b722cee70  Welkin_1.0.0_aarch64.dmg
+0716e374762bb1955ab76da5b79e4914fec1eb876ea6bb667794357637aa68c0  Welkin_1.1.0_aarch64.dmg
 ```
 
 A matching checksum detects a changed

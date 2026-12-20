@@ -1,7 +1,7 @@
 # Architecture
 
 The current Tauri shell hosts a Svelte canvas. Two base paintings and a
-material map feed a full-screen WebGL 2 pass. Visibility and
+[two-channel material map](decisions/012-material-coverage.md) feed a full-screen WebGL 2 pass. Visibility and
 motion preferences control the drawing schedule. Context restoration
 recreates GPU resources. The sunset painting is the fallback without WebGL.
 

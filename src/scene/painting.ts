@@ -1,13 +1,17 @@
 // All silhouettes use Master 02's 1536 × 1024 coordinates. Painting from the
 // horizon toward the viewer keeps the occluding silhouettes registered.
-export function materialMap(): HTMLCanvasElement {
+// The diagnostic palette distinguishes sky from water. The GPU can
+// share red between the two because their vertical ranges never meet.
+// Green stores room coverage independently, including antialiased edges.
+const compact = { red: 'red', lime: 'red', black: 'black', blue: 'lime', cyan: 'yellow' }
+export function materialMap(format: 'diagnostic' | 'rg' = 'diagnostic'): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = 1536
   canvas.height = 1024
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('Cannot allocate the scene mask')
-  const fill = (color: string, path: string) => {
-    ctx.fillStyle = color
+  const fill = (color: keyof typeof compact, path: string) => {
+    ctx.fillStyle = format === 'rg' ? compact[color] : color
     ctx.fill(new Path2D(path), 'evenodd')
   }
 

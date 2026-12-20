@@ -93,7 +93,7 @@ export class Compositor {
       this.particleLocations = uniforms(gl, this.particles, 'season', 'seconds', 'vapor', 'master', 'regions', 'night', 'lamps')
       gl.useProgram(this.particles)
       gl.uniform1i(this.particleLocations.regions, 2)
-      map = materialMap()
+      map = materialMap('rg')
       gl.useProgram(this.program)
       const loc = this.locations = uniforms(gl, this.program,
         'original', 'season', 'eventKind', 'flight', 'sun', 'moon', 'phase', 'altitude', 'cycle', 'cloudOrigins', 'day', 'night', 'morning', 'lamps',
@@ -101,9 +101,10 @@ export class Compositor {
       let bytes = 0
       const upload = (source: HTMLImageElement | HTMLCanvasElement, name: 'master' | 'daylight' | 'regions') => {
         const index = this.textures.length
-        this.textures.push(this.upload(index, source))
+        const regions = name === 'regions'
+        this.textures.push(this.upload(index, source, regions))
         gl.uniform1i(loc[name], index)
-        bytes += source.width * source.height * 4
+        bytes += source.width * source.height * (regions ? 2 : 4)
       }
       upload(paintings.master, 'master')
       upload(paintings.daylight, 'daylight')
@@ -118,7 +119,7 @@ export class Compositor {
     }
   }
 
-  private upload(index: number, source: HTMLImageElement | HTMLCanvasElement) {
+  private upload(index: number, source: HTMLImageElement | HTMLCanvasElement, regions = false) {
     const gl = this.gl
     const texture = gl.createTexture()
     if (!texture) throw new Error('Cannot allocate texture')
@@ -128,7 +129,8 @@ export class Compositor {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source)
+      gl.texImage2D(gl.TEXTURE_2D, 0, regions ? gl.RG8 : gl.RGBA8,
+        regions ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, source)
       if (gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture upload failed')
       return texture
     } catch (error) {

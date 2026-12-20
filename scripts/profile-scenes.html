@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Welkin scene timing</title>
+<style>
+  body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; background: #11172a; color: ivory; font: 1rem system-ui }
+  canvas { display: block; max-width: 100%; margin: 1rem 0 }
+  pre { overflow: auto }
+</style>
+<h1>Scene timing</h1>
+<p>Fixed 960 × 640 buffer. Keep this tab visible. Each sample includes a synchronous pixel read.</p>
+<button>Run five trials</button>
+<p role="status">Ready</p>
+<canvas width="960" height="640"></canvas>
+<pre></pre>
+<script type="module">
+  import { Compositor } from '../src/renderer/compositor.ts'
+  import { loadPaintings, loadPainting } from '../src/scene/painting.ts'
+  import { lightingAt } from '../src/scene/time.ts'
+
+  const canvas = document.querySelector('canvas')
+  const button = document.querySelector('button')
+  const status = document.querySelector('[role=status]')
+  const output = document.querySelector('pre')
+  const cases = [
+    { season: 'original', elevation: 60 },
+    { season: 'winter', elevation: -35 },
+    { season: 'spring', elevation: 5 },
+    { season: 'autumn', elevation: -22, phase: .25 },
+  ]
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
+
+  async function run() {
+    const renderer = new Compositor(canvas, await loadPaintings())
+    const gl = canvas.getContext('webgl2')
+    const pixel = new Uint8Array(4)
+    try {
+      for (const { season, elevation, phase = .5 } of cases) {
+        const image = season === 'original' ? undefined : await loadPainting('/' + season + '.png')
+        renderer.setPainting(season, image)
+        const sky = {
+          ...lightingAt(elevation, .5), elevation, sunX: .5, sunY: .594 - .46 * Math.sin(elevation * Math.PI / 180),
+          moonX: .677, moonY: .269, phase,
+        }
+        for (let trial = 1; trial <= 5; trial++) {
+          status.textContent = season + ' · ' + trial + ' / 5'
+          const samples = []
+          for (let i = -10; i < 60; i++) {
+            await nextFrame()
+            const seconds = (i + 10) / 15
+            const event = season === 'spring' ? { kind: 'birds', progress: seconds / 14 } : undefined
+            const start = performance.now()
+            renderer.draw(sky, seconds, event, image ? seconds : undefined)
+            // A blocking read includes queueing and transfer overhead. It is
+            // intentionally confined to this diagnostic page.
+            gl.readPixels(480, 320, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+            const elapsed = performance.now() - start
+            if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw Error('WebGL draw failed')
+            if (i >= 0) samples.push(elapsed)
+          }
+          samples.sort((a, b) => a - b)
+          output.textContent += JSON.stringify({
+            season, trial, textureBytes: renderer.textureBytes,
+            medianMs: (samples[29] + samples[30]) / 2, p95Ms: samples[56],
+          }) + '\n'
+        }
+      }
+    } finally {
+      renderer.dispose()
+    }
+  }
+
+  button.onclick = async () => {
+    button.disabled = true
+    output.textContent = ''
+    let interrupted = document.hidden
+    const interrupt = () => { interrupted = true }
+    document.addEventListener('visibilitychange', interrupt)
+    try {
+      await run()
+      status.textContent = interrupted ? 'Visibility changed. Discard this run.' : 'Complete'
+    } catch (error) {
+      status.textContent = String(error)
+    } finally {
+      document.removeEventListener('visibilitychange', interrupt)
+      button.disabled = false
+    }
+  }
+</script>
+</html>

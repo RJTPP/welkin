@@ -25,12 +25,13 @@ The hidden document stays suspended until WebKit reports it visible.
 
 ## Texture storage
 
-The [compositor](../src/renderer/compositor.ts) uploads the sunset,
-daylight and material map as 1536 × 1024 RGBA8 textures. Each uses
-6 MiB (1536 × 1024 × 4 bytes). The three base textures use 18 MiB.
-Spring, Autumn or Winter adds one more 6 MiB texture while selected.
-These figures exclude decoration textures, intermediate images,
-framebuffers and WebKit overhead.
+The [compositor](../src/renderer/compositor.ts) uploads two 1536 × 1024
+RGBA8 paintings at 6 MiB each. The RG8 material map adds 3 MiB. Base
+storage is 15 MiB, or 21 MiB with Spring, Autumn or Winter active.
+These estimates exclude decorations, staging, driver allocations,
+decoded images, framebuffers and WebKit overhead. The smaller map saves
+3 MiB of texture storage relative to 1.0 at the same resolution. Whole-app
+memory depends on the device and must be measured separately.
 
 ## Example measurements
 
@@ -95,3 +96,21 @@ repeatedly using Settings and after wake. Track display, idle and power
 transitions with their timestamps. Compare the same scene size and motion
 preference. Keep synthetic timer and visibility tests separate from device
 observations.
+
+## Fixed-scene comparison
+
+Run `pnpm dev`, open [the scene timing page](../scripts/profile-scenes.html)
+at `/scripts/profile-scenes.html` on the local server and start the trials.
+Use the same browser, graphics backend, display, power and thermal conditions.
+Discard interrupted runs. This page is separate from the desktop build.
+
+Each of five trials per scene warms up for ten frames and samples 60 more
+at a fixed backing size. The inputs are synthetic. They cover an original
+daylight scene, winter particles with a full moon over the river,
+spring particles with birds, and a quarter moon in autumn. Each uses a fixed sky and a repeatable motion
+sequence. The output includes the active texture estimate and median and
+95th-percentile wall time from draw submission through a blocking pixel read.
+
+Readback forces synchronization and includes browser and transfer overhead.
+Compare like runs only. These numbers cannot measure GPU execution alone,
+normal presentation cadence, desktop memory or battery life.

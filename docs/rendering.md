@@ -46,10 +46,16 @@ through the green river. It keeps the bridge in front of the reflection.
 | Room and props | Blue | The frame, lamp, books and cup hold their positions. A separate light pool reaches the plant and desk. |
 | Exposed desk | Cyan | The sun casts a moving cup shadow on bare wood. The green channel can be reused here because the river ends above the sill. |
 
-Cyan carries both green and blue. Below the sill, the shader routes
+In this diagnostic view, cyan carries both green and blue. Below the sill, the shader routes
 green to bare wood instead of water. The blue channel still puts that
 wood in the room. Fine stems would be painful to trace individually, so
 the shader also checks the paint color near the two plants.
+
+For the GPU, the same paths are painted into two channels. Red stores
+sky above the ridge and river or wood below it. A gap between the ridge
+and river leaves space to filter the edges without mixing the two. Green
+stores the room independently. The lighting check compares every pixel
+against the diagnostic map and checks the gap when paths change.
 
 ## Erase the old light, keep the texture
 
@@ -85,6 +91,23 @@ curves. That’s why the two pictures at the top have similar sun heights
 but different colors. The moon phase follows the date. Coordinates give
 the moon its own position. Otherwise it follows an illustrative arc
 shifted by its phase. See [four times of day](using-welkin.md#a-day-at-the-window).
+
+## Moonlight on the river
+
+The moon is a shaded sphere drawn in the sky pass. A fixed pattern of
+lunar seas and crater rims stays in place as the lit edge crosses the disk.
+Fine marks fade at small sizes. A little blue earthshine keeps the dark
+side readable. The light stays silver near the horizon.
+
+For a partial phase, the shader samples the illuminated part of the disk
+to shape the glow. A thin crescent casts more light on its bright side.
+Only a full moon has a symmetric halo. A new moon or a moon below the
+horizon adds no light.
+
+The same phase and height drive soft highlights on the roofs and sill.
+A broken reflection follows the moon horizontally wherever the river
+crosses its path. The water mask keeps moving light off the bridge.
+The glints share the existing motion clock, so they pause with the scene.
 
 ## Why a leaf can look like a window
 

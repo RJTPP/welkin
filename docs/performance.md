@@ -95,3 +95,21 @@ repeatedly using Settings and after wake. Track display, idle and power
 transitions with their timestamps. Compare the same scene size and motion
 preference. Keep synthetic timer and visibility tests separate from device
 observations.
+
+## Fixed-scene comparison
+
+Run `pnpm dev`, open [the scene timing page](../scripts/profile-scenes.html)
+at `/scripts/profile-scenes.html` on the local server and start the trials.
+Use the same browser, graphics backend, display, power and thermal conditions.
+Discard interrupted runs. This page is separate from the desktop build.
+
+Each of five trials per scene warms up for ten frames and samples 60 more
+at a fixed backing size. The inputs are synthetic. They cover an original
+daylight scene, winter particles with a full moon over the river, and
+spring particles with birds. Each uses a fixed sky and a repeatable motion
+sequence. The output includes the active texture estimate and median and
+95th-percentile wall time from draw submission through a blocking pixel read.
+
+Readback forces synchronization and includes browser and transfer overhead.
+Compare like runs only. These numbers cannot measure GPU execution alone,
+normal presentation cadence, desktop memory or battery life.

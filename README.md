@@ -26,8 +26,8 @@
 </p>
 
 Clouds drift over the river. By evening, a stripe of gold crosses the
-notebook and windows light up across the city. Keep Welkin in a corner
-of your desktop and glance over to see how late it’s getting.
+notebook and windows light up across the city. At night, moonlight
+shimmers on the water.
 
 ## Install on Mac
 

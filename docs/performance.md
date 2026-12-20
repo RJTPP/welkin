@@ -25,12 +25,13 @@ The hidden document stays suspended until WebKit reports it visible.
 
 ## Texture storage
 
-The [compositor](../src/renderer/compositor.ts) uploads the sunset,
-daylight and material map as 1536 × 1024 RGBA8 textures. Each uses
-6 MiB (1536 × 1024 × 4 bytes). The three base textures use 18 MiB.
-Spring, Autumn or Winter adds one more 6 MiB texture while selected.
-These figures exclude decoration textures, intermediate images,
-framebuffers and WebKit overhead.
+The [compositor](../src/renderer/compositor.ts) uploads two 1536 × 1024
+RGBA8 paintings at 6 MiB each. The RG8 material map adds 3 MiB. Base
+storage is 15 MiB, or 21 MiB with Spring, Autumn or Winter active.
+These estimates exclude decorations, staging, driver allocations,
+decoded images, framebuffers and WebKit overhead. The smaller map saves
+3 MiB of texture storage relative to 1.0 at the same resolution. Whole-app
+memory depends on the device and must be measured separately.
 
 ## Example measurements
 

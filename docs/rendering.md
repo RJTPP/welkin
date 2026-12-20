@@ -46,10 +46,16 @@ through the green river. It keeps the bridge in front of the reflection.
 | Room and props | Blue | The frame, lamp, books and cup hold their positions. A separate light pool reaches the plant and desk. |
 | Exposed desk | Cyan | The sun casts a moving cup shadow on bare wood. The green channel can be reused here because the river ends above the sill. |
 
-Cyan carries both green and blue. Below the sill, the shader routes
+In this diagnostic view, cyan carries both green and blue. Below the sill, the shader routes
 green to bare wood instead of water. The blue channel still puts that
 wood in the room. Fine stems would be painful to trace individually, so
 the shader also checks the paint color near the two plants.
+
+For the GPU, the same paths are painted into two channels. Red stores
+sky above the ridge and river or wood below it. A gap between the ridge
+and river leaves space to filter the edges without mixing the two. Green
+stores the room independently. The lighting check compares every pixel
+against the diagnostic map and checks the gap when paths change.
 
 ## Erase the old light, keep the texture
 

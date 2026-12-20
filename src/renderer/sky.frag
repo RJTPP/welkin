@@ -139,7 +139,11 @@ vec3 moonLight(vec3 sky) {
 
     float side = sin(phase*6.2831853);
     vec2 exposure = vec2(1.);
-    if (fraction < .99999 && day < 1.) {
+    // Past six radii the directional terms contribute less than 0.07
+    // of one 8-bit level. Keep only the broad scatter out to 14 radii.
+    if (r >= 6.) {
+        exposure = vec2(0.);
+    } else if (fraction < .99999 && day < 1.) {
         exposure = lunarExposure(vec2(side < 0. ? -q.x : q.x, q.y),fraction);
     }
     float haze = .32*exp(-2.6*max(0.,r-.85))*exposure.x
@@ -380,7 +384,11 @@ vec3 passingDetail(vec3 background) {
 
 void main() {
     vec3 ink = texture(master, uv).rgb;
-    vec3 mask = texture(regions, uv).rgb;
+    // The ridge and the river are separated by a clear band in the
+    // artwork. Split their shared channel inside it, away from AA edges.
+    vec2 packedMask = texture(regions, uv).rg;
+    float lower = step(.63,uv.y);
+    vec3 mask = vec3(packedMask.r*(1.-lower), packedMask.r*lower, packedMask.g);
     // Fine leaves and stems use the original pigment as a matte. Keep the
     // test local so that violet clouds elsewhere never turn into foliage.
     float vine = step(mix(.816,.906,smoothstep(.16,.20,uv.y)),uv.x) * (1. - step(.565,uv.y));

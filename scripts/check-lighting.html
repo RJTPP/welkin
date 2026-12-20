@@ -39,6 +39,20 @@
       const offset = (y * map.width + x) * 4
       check(data.slice(offset, offset + 3).join() === rgb, name)
     }
+    // Check every authored pixel, including antialiased contours. Leave
+    // room for linear filtering on both sides of the shader's .63 split.
+    const packed = materialMap('rg')
+    const rg = packed.getContext('2d').getImageData(0, 0, packed.width, packed.height).data
+    for (let i = 0; i < data.length; i += 4) {
+      const y = Math.floor(i / (map.width * 4))
+      if (rg[i + 1] !== data[i + 2] || rg[i] !== data[i] + data[i + 1] ||
+          (data[i] && y >= .63 * map.height - 1) ||
+          (data[i + 1] && y <= .63 * map.height + 1)) {
+        failures.push('packed mask at row ' + y)
+        break
+      }
+    }
+    packed.width = 0
     map.width = 0
   }
 
@@ -50,6 +64,44 @@
       for (let c = 0; c < 3; c++) sum[c] += data[i + c]
     }
     return sum.map(value => value / (width * height))
+  }
+
+  function checkMoon(renderer, gl, settings) {
+    const night = skyAt(new Date('2026-06-29T00:00:00Z'), settings)
+    const render = (phase, moonX = .677, moonY = .269, seconds = 0) => {
+      renderer.draw({ ...night, phase, moonX, moonY }, seconds)
+      return {
+        disk: patch(gl, 323, 84, 4, 4),
+        left: patch(gl, 319, 85, 3, 3)[0],
+        right: patch(gl, 329, 85, 3, 3)[0],
+        glowLeft: patch(gl, 310, 84, 4, 4)[2],
+        glowRight: patch(gl, 336, 84, 4, 4)[2],
+        water: patch(gl, 320, 221, 11, 12)[2],
+        bridge: patch(gl, 315, 213, 4, 1)[2],
+        desk: patch(gl, 100, 290, 40, 8)[2],
+      }
+    }
+    const dark = render(0), full = render(.5)
+    check(full.disk[0] > dark.disk[0] + 100, 'full disk')
+    check(full.water > dark.water + 12, 'moonlit river')
+    check(full.water > render(.5, .35).water + 10, 'reflection follows moon')
+    check(full.bridge === dark.bridge && full.desk === dark.desk, 'protected bridge and desk')
+    check(JSON.stringify(render(.5, .677, .65)) === JSON.stringify(dark), 'below horizon')
+    check(JSON.stringify(full) === JSON.stringify(render(.5, .677, .269, LOOP_SECONDS)), 'moon loop')
+    for (const phase of [.125, .25, .375, .625, .75, .875]) {
+      const sample = render(phase)
+      check(sample.water >= dark.water && sample.water <= full.water, 'reflection strength ' + phase)
+      if (phase === .25 || phase === .75) {
+        const side = phase === .25 ? 1 : -1
+        check(side * (sample.right - sample.left) > 80, 'quarter orientation ' + phase)
+        check(side * (sample.glowRight - sample.glowLeft) > 1, 'asymmetric glow ' + phase)
+      }
+    }
+    for (const x of [.25, .75]) {
+      render(.5, x, .56)
+      const [r, , b] = patch(gl, Math.round(x * 480) - 2, 177, 4, 4)
+      check(b >= r && r > 90, 'cool moon at horizon ' + x)
+    }
   }
 
   function checkMotion(renderer, gl, settings) {
@@ -139,6 +191,7 @@
     canvas.height = 320
     const renderer = new Compositor(canvas, await loadPaintings())
     const gl = canvas.getContext('webgl2')
+    check(renderer.textureBytes === 15 * 1024 * 1024, 'base texture storage')
     const settings = { ...defaultSettings, timeZone: 'UTC' }
     const samples = {}
     try {
@@ -183,6 +236,7 @@
       const restored = patch(gl, Math.round(summer.sunX * canvas.width) - 2, 221, 4, 4)
       check(restored.every((value, i) => value === moving[i]), 'same reflection after resize')
       checkMotion(renderer, gl, settings)
+      checkMoon(renderer, gl, settings)
     } finally {
       renderer.dispose()
     }

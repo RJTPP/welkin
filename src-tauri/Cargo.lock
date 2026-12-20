@@ -4323,7 +4323,7 @@ dependencies = [
 
 [[package]]
 name = "welkin"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "cc",
  "flate2",

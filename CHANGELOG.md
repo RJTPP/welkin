@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 · Unreleased
+
+- A cool, textured moon changes shape with the lunar phase. Its glow
+  follows the bright side, and soft reflections move across the river
+  when the moon is over the water.
+- The renderer skips lighting hidden surfaces and uses 3 MiB less
+  texture storage at the same artwork resolution.
+- Settings and manual updates work as before. The moon can be below
+  the horizon at night.
+
 ## 1.0.0
 
 - The first stable version brings together offline daylight and moon phases,

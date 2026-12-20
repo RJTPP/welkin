@@ -1,6 +1,14 @@
 # Roadmap
 
-## 1.0 scope
+## Welkin 1.1
+
+The 1.1 update adds a textured moon, a glow that follows the lunar phase
+and [moonlight on the river](rendering.md#moonlight-on-the-river).
+The renderer uses [3 MiB less texture storage](performance.md) at the
+same artwork resolution. See the [changelog](../CHANGELOG.md) for
+release status.
+
+## Welkin 1.0
 
 [Welkin 1.0.0](https://github.com/RJTPP/welkin/releases/tag/v1.0.0) shipped
 for Apple silicon Macs. It includes offline daylight and moon phases,

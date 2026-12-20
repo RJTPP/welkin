@@ -27,7 +27,7 @@ void main() {
         color = vec4(1.,.95,.87,fade*sin(3.14159*u)*steam);
         return;
     }
-    float alpha = opacity * (1. - texture(regions,uv).b);
+    float alpha = opacity * (1. - texture(regions,uv).g);
     vec3 ink = texture(master,uv).rgb;
     // Match the vine and potted plant masks in the lighting pass.
     if (uv.x >= mix(.816,.906,smoothstep(.16,.20,uv.y)) && uv.y < .565)

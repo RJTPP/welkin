@@ -22,7 +22,8 @@ sunset on June 29, 2026 to the following evening in UTC, with default
 daylight hours and no coordinates. Time slows near sunrise and sunset.
 The clouds complete one motion cycle.
 
-The animation plays once. The README offers a [600 × 400 WebP](images/river-day.webp)
+The animation plays once. The README offers a
+[600 × 400 WebP at 10 fps](images/river-day.webp)
 for browsers without AVIF support and a [still sunset](images/river-evening.png)
 for reduced motion.
 

@@ -19,6 +19,12 @@ These [browser captures](artwork.md) show the smallest window size,
 18:00. The moon's phase follows the date. Its path is approximate until
 you add coordinates.
 
+**Look for the moon.** It can rise during the day or spend part of the
+night below the horizon. Around a new moon, there’s little or no light
+to see. On a crescent night, look for a soft glow along the bright edge.
+When the moon passes over the river, its reflection follows it across
+the water.
+
 **Follow your local sky.** In Settings, enter coordinates or choose
 **Use approximate location** once. The sun and moon follow that place until you
 update it, even if you travel. The clock follows your Mac unless you

@@ -33,23 +33,29 @@ decoded images, framebuffers and WebKit overhead. The smaller map saves
 3 MiB of texture storage relative to 1.0 at the same resolution. Whole-app
 memory depends on the device and must be measured separately.
 
-## Example measurements
+## Desktop comparison
 
-Three complete trials of the 1.0 candidate (commit `7740faa`) ran on
-an Apple silicon Mac with macOS 27.2.1, a 960 × 640 backing buffer and
-18 MiB of base textures. A run with an extra visibility transition was
-discarded and repeated. These numbers describe that setup only.
+Six pairs of benchmark runs compared the 1.0 baseline with the 1.1
+candidate (`2d5f1f9`) on an Apple silicon Mac running macOS 27.2.1.
+Both used AC power and a 960 × 640 drawing buffer. The builds took turns
+going first. One interrupted visibility sequence per build was repeated.
 
-| Metric | Median | Range |
+| Metric | 1.0 median (range) | 1.1 median (range) |
 | --- | ---: | ---: |
-| Animated draws per second | 14.377 | 14.313–14.501 |
-| CPU submission time per animated draw | 0.297 ms | 0.233–0.302 ms |
-| Draws while hidden for about 15 seconds | 0 | 0–0 |
-| Draws per second after reveal | 14.463 | 14.317–14.493 |
+| Animated draws per second | 14.382 (14.369–14.392) | 14.371 (14.258–14.388) |
+| CPU submission per animated draw, ms | 0.320 (0.289–0.445) | 0.322 (0.281–0.528) |
+| Draws while hidden for about 15 seconds | 0 (0–0) | 0 (0–0) |
+| Draws per second after reveal | 14.295 (14.287–14.419) | 14.295 (14.289–14.303) |
 
-A draw here means one submitted scene frame. The GPU can still be
-working after the CPU returns. These trials cannot establish workday
-battery use or physical sleep and wake behavior.
+Each run reports its mean CPU submission time. The GPU can still be
+working after the CPU returns. The median change within pairs was
++0.008 ms per draw, with changes in both directions.
+
+The combined footprint of the app and three WebKit helpers was higher
+for 1.1 at six seconds (median 324.9 vs 314.8 MiB). After reveal, the
+medians were 311.6 and 310.8 MiB respectively. Summing processes can
+count shared pages twice. These trials do not establish whole-app
+memory savings, battery life or behavior after waking from sleep.
 
 ## Desktop benchmark
 

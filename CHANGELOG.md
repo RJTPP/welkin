@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 · Unreleased
+## 1.1.0
 
 - A cool, textured moon changes shape with the lunar phase. Its glow
   follows the bright side, and soft reflections move across the river

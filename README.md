@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RJTPP/welkin/releases/download/v1.0.0/Welkin_1.0.0_aarch64.dmg"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/RJTPP/welkin/releases/download/v1.1.0/Welkin_1.1.0_aarch64.dmg"><strong>Download for Mac</strong></a> ·
   <a href="#install-on-mac">Installation</a> ·
   <a href="docs/using-welkin.md">User guide</a>
 </p>
@@ -32,10 +32,10 @@ shimmers on the water.
 ## Install on Mac
 
 Welkin targets Apple silicon Macs running macOS 13.3 or later. See the
-[1.0.0 release notes](https://github.com/RJTPP/welkin/releases/tag/v1.0.0) for tested versions.
+[1.1.0 release notes](https://github.com/RJTPP/welkin/releases/tag/v1.1.0) for tested versions.
 
-1. Download [Welkin 1.0.0 (DMG, 17.7 MB)](https://github.com/RJTPP/welkin/releases/download/v1.0.0/Welkin_1.0.0_aarch64.dmg)
-   and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.0.0/SHA256SUMS).
+1. Download [Welkin 1.1.0 (DMG, 17.7 MB)](https://github.com/RJTPP/welkin/releases/download/v1.1.0/Welkin_1.1.0_aarch64.dmg)
+   and [SHA256SUMS](https://github.com/RJTPP/welkin/releases/download/v1.1.0/SHA256SUMS).
    [Verify the download](docs/installation.md#verify-a-download). Stop if either check fails.
 2. If you’re upgrading, turn off **Open at login** if enabled, quit Welkin
    and [back up the app and its settings](docs/installation.md#upgrade-roll-back-or-remove).

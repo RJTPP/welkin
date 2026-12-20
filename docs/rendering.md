@@ -86,6 +86,23 @@ but different colors. The moon phase follows the date. Coordinates give
 the moon its own position. Otherwise it follows an illustrative arc
 shifted by its phase. See [four times of day](using-welkin.md#a-day-at-the-window).
 
+## Moonlight on the river
+
+The moon is a shaded sphere drawn in the sky pass. A fixed pattern of
+lunar seas and crater rims stays in place as the lit edge crosses the disk.
+Fine marks fade at small sizes. A little blue earthshine keeps the dark
+side readable. The light stays silver near the horizon.
+
+For a partial phase, the shader samples the illuminated part of the disk
+to shape the glow. A thin crescent casts more light on its bright side.
+Only a full moon has a symmetric halo. A new moon or a moon below the
+horizon adds no light.
+
+The same phase and height drive soft highlights on the roofs and sill.
+A broken reflection follows the moon horizontally wherever the river
+crosses its path. The water mask keeps moving light off the bridge.
+The glints share the existing motion clock, so they pause with the scene.
+
 ## Why a leaf can look like a window
 
 | Spring pixels with Original lighting | Same pixels with Spring lighting |

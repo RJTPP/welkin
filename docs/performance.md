@@ -105,8 +105,8 @@ Discard interrupted runs. This page is separate from the desktop build.
 
 Each of five trials per scene warms up for ten frames and samples 60 more
 at a fixed backing size. The inputs are synthetic. They cover an original
-daylight scene, winter particles with a full moon over the river, and
-spring particles with birds. Each uses a fixed sky and a repeatable motion
+daylight scene, winter particles with a full moon over the river,
+spring particles with birds, and a quarter moon in autumn. Each uses a fixed sky and a repeatable motion
 sequence. The output includes the active texture estimate and median and
 95th-percentile wall time from draw submission through a blocking pixel read.
 

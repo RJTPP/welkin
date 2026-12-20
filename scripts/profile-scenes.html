@@ -28,6 +28,7 @@
     { season: 'original', elevation: 60 },
     { season: 'winter', elevation: -35 },
     { season: 'spring', elevation: 5 },
+    { season: 'autumn', elevation: -22, phase: .25 },
   ]
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
 
@@ -36,12 +37,12 @@
     const gl = canvas.getContext('webgl2')
     const pixel = new Uint8Array(4)
     try {
-      for (const { season, elevation } of cases) {
+      for (const { season, elevation, phase = .5 } of cases) {
         const image = season === 'original' ? undefined : await loadPainting('/' + season + '.png')
         renderer.setPainting(season, image)
         const sky = {
           ...lightingAt(elevation, .5), elevation, sunX: .5, sunY: .594 - .46 * Math.sin(elevation * Math.PI / 180),
-          moonX: .677, moonY: .269, phase: .5,
+          moonX: .677, moonY: .269, phase,
         }
         for (let trial = 1; trial <= 5; trial++) {
           status.textContent = season + ' · ' + trial + ' / 5'

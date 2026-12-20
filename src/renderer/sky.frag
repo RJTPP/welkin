@@ -42,8 +42,8 @@ float starField(vec2 p) {
     return smoothstep(.62, .99, n) * exp(-radius * radius * 900.) * twinkle;
 }
 
-float disc(float d, float radius) {
-    float aa = max(.0004, fwidth(uv.y) * .6);
+float disc(float d, float radius, float pixelHeight) {
+    float aa = max(.0004, pixelHeight * .6);
     return 1. - smoothstep(radius - aa, radius + aa, d);
 }
 
@@ -51,7 +51,7 @@ float disc(float d, float radius) {
 // At the original sunset position this returns the full painted color.
 vec3 cleanSky(vec3 ink) {
     float oldDisc = length((uv - paintedSun) * aspect);
-    vec3 neighbor = texture(master, uv - vec2(.022, .002)).rgb;
+    vec3 neighbor = textureLod(master, uv - vec2(.022, .002),0.).rgb;
     return mix(neighbor, ink, smoothstep(.014, .020, oldDisc));
 }
 
@@ -127,19 +127,23 @@ float moonFraction() {
     return .5 - .5*cos(phase*6.2831853);
 }
 
-vec3 moonLight(vec3 sky) {
+vec3 moonLight(vec3 sky, float pixelHeight) {
     const float radius = .0264;
     vec2 q = (uv-moon)*aspect/radius;
     float r = length(q);
-    float edge = max(.035, fwidth(uv.y)/radius*.55);
-    float coverage = disc(r*radius,radius);
+    float edge = max(.035, pixelHeight/radius*.55);
+    float coverage = disc(r*radius,radius,pixelHeight);
     float fraction = moonFraction();
     float visible = (1.-smoothstep(.555,.594,moon.y)) * (1.-.85*day);
     if (visible == 0. || fraction <= 0. || r >= 14.) return sky;
 
     float side = sin(phase*6.2831853);
     vec2 exposure = vec2(1.);
-    if (fraction < .99999 && day < 1.) {
+    // Past six radii the directional terms contribute less than 0.07
+    // of one 8-bit level. Keep only the broad scatter out to 14 radii.
+    if (r >= 6.) {
+        exposure = vec2(0.);
+    } else if (fraction < .99999 && day < 1.) {
         exposure = lunarExposure(vec2(side < 0. ? -q.x : q.x, q.y),fraction);
     }
     float haze = .32*exp(-2.6*max(0.,r-.85))*exposure.x
@@ -190,11 +194,11 @@ void reflectedMoon(vec3 ink, float sky, float water, inout vec3 outside, inout v
     lit += silver*sill*reach*.075*smoothstep(.17,.41,ink.g);
 }
 
-vec3 skyLight(vec3 ink) {
+vec3 skyLight(vec3 ink, float pixelHeight) {
     // Keep the horizon brushwork in place at twilight. Only the translucent
     // highlights of the upper clouds drift over it.
-    vec3 clouds = texture(daylight, cloudOrigins.xy + uv * vec2(.84, 1.43)).rgb;
-    vec3 wisps = texture(daylight, cloudOrigins.zw + uv * vec2(.76, 1.36)).rgb;
+    vec3 clouds = textureLod(daylight, cloudOrigins.xy + uv * vec2(.84, 1.43),0.).rgb;
+    vec3 wisps = textureLod(daylight, cloudOrigins.zw + uv * vec2(.76, 1.36),0.).rgb;
     float veil = smoothstep(.48, .96, wisps.r);
     vec3 blue = mix(clouds, wisps, veil * .19);
     vec3 lowSun = horizon(ink) + veil * vec3(.045,.034,.030) * (1. - smoothstep(.24,.57,uv.y));
@@ -208,9 +212,9 @@ vec3 skyLight(vec3 ink) {
     float direct = smoothstep(-1.7,.3, altitude);
     vec3 sunlight = mix(vec3(1.,.91,.74), vec3(1.,1.,.96), day);
     sky += sunlight * direct * (.29 * exp(-30. * d) + .074 * exp(-7. * d));
-    sky = mix(sky, sunlight, disc(d, .013) * direct);
+    sky = mix(sky, sunlight, disc(d, .013, pixelHeight) * direct);
 
-    return moonLight(sky);
+    return moonLight(sky,pixelHeight);
 }
 
 // Keep high-frequency ripples while removing the broad painted shaft.
@@ -225,7 +229,7 @@ vec3 river(vec3 ink) {
     water += vec3(.22,.14,.11) * (1. - day);
     float dusk = (1. - day) * (1. - morning) * smoothstep(-6.,.5,altitude);
     float offsetX = uv.x - sun.x;
-    vec3 glint = texture(master, vec2(paintedSun.x + clamp(offsetX,-.05,.05), uv.y)).rgb;
+    vec3 glint = textureLod(master, vec2(paintedSun.x + clamp(offsetX,-.05,.05), uv.y),0.).rgb;
     float shine = smoothstep(.02,.39,glint.r - glint.b)
                 * (1. - smoothstep(.015,.05,abs(offsetX)));
     water = mix(water, vec3(1.,.73,.56) + .8 * (glint.g - .71), dusk * shine);
@@ -288,7 +292,7 @@ vec3 interior(vec3 ink, float wood) {
     foot.y -= .12 * foot.x;
     float patchWeight = 1. - smoothstep(.87,1.32,length(foot / vec2(82.,23.)));
     vec2 grainUV = uv + vec2(89.,-39.) / size;
-    vec3 grainSample = texture(master,grainUV).rgb;
+    vec3 grainSample = textureLod(master,grainUV,0.).rgb;
     ink = mix(ink,grainSample,wood * patchWeight);
     float warm = smoothstep(.02,.44,ink.r - ink.b);
     vec3 neutral = mix(ink, ink.g * vec3(1.06,1.,.98), warm * (season == 0 ? .81 : .81 - .41 * smoothstep(-3., 15., altitude)));
@@ -380,7 +384,11 @@ vec3 passingDetail(vec3 background) {
 
 void main() {
     vec3 ink = texture(master, uv).rgb;
-    vec3 mask = texture(regions, uv).rgb;
+    // The ridge and the river are separated by a clear band in the
+    // artwork. Split their shared channel inside it, away from AA edges.
+    vec2 packedMask = texture(regions, uv).rg;
+    float lower = step(.63,uv.y);
+    vec3 mask = vec3(packedMask.r*(1.-lower), packedMask.r*lower, packedMask.g);
     // Fine leaves and stems use the original pigment as a matte. Keep the
     // test local so that violet clouds elsewhere never turn into foliage.
     float vine = step(mix(.816,.906,smoothstep(.16,.20,uv.y)),uv.x) * (1. - step(.565,uv.y));
@@ -391,13 +399,20 @@ void main() {
     float room = max(mask.b,max(leaves,plant));
     float wood = step(.8,uv.y) * mask.g;
     float water = mask.g - wood;
-    vec3 outside = mix(skyline(ink),river(ink),water);
     // Dark roof details may occlude the aperture. Nothing below the
     // traced ridge can become a second opening into the sky.
     float edge = smoothstep(.54,.58,uv.y) * smoothstep(.46,.61,uv.x);
     float sky = mask.r * mix(1.,smoothstep(.31,.48,ink.r),edge);
-    outside = mix(outside,skyLight(cleanSky(ink)),sky);
-    vec3 lit = interior(ink,wood);
+    // Compute derivatives before the material branches. At a filtered
+    // boundary, evaluate both sides so the painted edges remain smooth.
+    float pixelHeight = fwidth(uv.y);
+    vec3 outside = vec3(0.);
+    if (sky < 1. && room < 1.) {
+        if (water < 1.) outside = skyline(ink);
+        if (water > 0.) outside = mix(outside,river(ink),water);
+    }
+    if (sky > 0. && room < 1.) outside = mix(outside,skyLight(cleanSky(ink),pixelHeight),sky);
+    vec3 lit = room > 0. ? interior(ink,wood) : vec3(0.);
     bool seasonal = season == 1 || season == 3;
     bool autumn = season == 3;
     // Only daylight and twilight. At night take the original path.
@@ -432,12 +447,12 @@ void main() {
     if (seasonal && uv.y>.60 && uv.y<.8 && room==0. && sky==0. && water==0.) {
         float coverage=0.;
         for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
-            vec3 p=texture(master,uv+vec2(x,y)*vec2(6./1536.,5./1024.)).rgb;
+            vec3 p=textureLod(master,uv+vec2(x,y)*vec2(6./1536.,5./1024.),0.).rgb;
             coverage+=smoothstep(.06,.21,p.r-p.g)*smoothstep(.23,.49,p.r);
         }
         float clusterWeight=smoothstep(1.5,5.5,coverage);
         float tint=smoothstep(.045,.17,ink.r-ink.g)*smoothstep(.24,.47,ink.r);
-        vec3 ref=texture(original,uv).rgb;
+        vec3 ref=textureLod(original,uv,0.).rgb;
         float pane=smoothstep(.32,.52,ref.r)*smoothstep(-.08,.06,ref.r-ref.b);
         float canopy=clusterWeight*tint*(1.-pane)*smoothstep(.60,.631,uv.y);
         if(autumn) {

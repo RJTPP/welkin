@@ -39,6 +39,20 @@
       const offset = (y * map.width + x) * 4
       check(data.slice(offset, offset + 3).join() === rgb, name)
     }
+    // Check every authored pixel, including antialiased contours. Leave
+    // room for linear filtering on both sides of the shader's .63 split.
+    const packed = materialMap('rg')
+    const rg = packed.getContext('2d').getImageData(0, 0, packed.width, packed.height).data
+    for (let i = 0; i < data.length; i += 4) {
+      const y = Math.floor(i / (map.width * 4))
+      if (rg[i + 1] !== data[i + 2] || rg[i] !== data[i] + data[i + 1] ||
+          (data[i] && y >= .63 * map.height - 1) ||
+          (data[i + 1] && y <= .63 * map.height + 1)) {
+        failures.push('packed mask at row ' + y)
+        break
+      }
+    }
+    packed.width = 0
     map.width = 0
   }
 
@@ -177,6 +191,7 @@
     canvas.height = 320
     const renderer = new Compositor(canvas, await loadPaintings())
     const gl = canvas.getContext('webgl2')
+    check(renderer.textureBytes === 15 * 1024 * 1024, 'base texture storage')
     const settings = { ...defaultSettings, timeZone: 'UTC' }
     const samples = {}
     try {

@@ -76,6 +76,120 @@ vec3 horizon(vec3 base) {
     return mix(sky, blueHour, twilight);
 }
 
+// A fixed pattern of broad seas and smaller relief. The illumination moves
+// over the painting, while detail smaller than a screen pixel fades away.
+float lunarSurface(vec2 q, float side, float edge) {
+    vec2 z = q + .036*sin(13.*q.yx + 2.*sin(7.*q.xy)) + .017*sin(29.*q.xy + q.yx*5.);
+    float basin = length((z-vec2(-.32,-.29))*vec2(.96,1.14)) - .38;
+    basin = min(basin, length((z-vec2(-.60,.08))*vec2(1.,.75)) - .21);
+    basin = min(basin, length(z-vec2(.22,-.27)) - .235);
+    basin = min(basin, length((z-vec2(.43,-.035))*vec2(.8,1.)) - .20);
+    basin = min(basin, length(z-vec2(.69,-.31)) - .117);
+    basin = min(basin, length((z-vec2(-.25,.34))*vec2(1.,1.3)) - .18);
+    float sea = 1. - smoothstep(-.12,.065,basin);
+    float markings = 1.36 * (sea*.22 + .024*sin(8.*z.y+3.*z.x)*cos(9.*z.x));
+    const vec3 pits[10] = vec3[10](
+        vec3(-.17,.53,.126), vec3(-.26,.03,.095), vec3(.35,.35,.113),
+        vec3(.06,.42,.054), vec3(.11,-.6,.073), vec3(-.63,-.17,.066),
+        vec3(.46,.59,.064), vec3(-.39,.62,.072), vec3(-.51,.28,.049), vec3(.56,-.17,.045));
+    float relief = 0.;
+    for (int k = 0; k < 10; k++) {
+        vec2 u = (q-pits[k].xy)/pits[k].z;
+        float d = length(u);
+        float ring = exp(-15.*(d-.88)*(d-.88));
+        float detail = smoothstep(.38,1.6,pits[k].z/(edge*1.8));
+        relief += detail * (ring*(.16+.22*u.x*side) - .20*(1.-smoothstep(.25,.85,d)));
+    }
+    relief += .043*sin(48.*z.x+z.y*5.)*cos(41.*z.y)*(1.-smoothstep(.036,.08,edge));
+    return mix(1., clamp(1.-markings+relief,.45,1.23), .60);
+}
+
+// Integrate two scatter widths over the illuminated part of each slice.
+// Normalize against a full disk so a crescent lights only its bright limb.
+vec2 lunarExposure(vec2 point, float fraction) {
+    vec2 sum = vec2(0.), total = vec2(0.);
+    const vec2 falloff = vec2(3.4,.63);
+    for (int i = 0; i < 12; i++) {
+        float y = (float(i)+.5)/6.-1.;
+        float halfWidth = sqrt(1.-y*y);
+        for (int j = 0; j < 6; j++) {
+            float x = (float(j)+.5)/3.-1.;
+            vec2 d = point - vec2(halfWidth*x,y);
+            vec2 l = point - vec2(halfWidth*(1.-fraction+fraction*x),y);
+            total += halfWidth * exp(-dot(d,d)*falloff);
+            sum += halfWidth * fraction * exp(-dot(l,l)*falloff);
+        }
+    }
+    return clamp(sum / max(total,vec2(1e-16)),0.,1.);
+}
+
+float moonFraction() {
+    return .5 - .5*cos(phase*6.2831853);
+}
+
+vec3 moonLight(vec3 sky) {
+    const float radius = .0264;
+    vec2 q = (uv-moon)*aspect/radius;
+    float r = length(q);
+    float edge = max(.035, fwidth(uv.y)/radius*.55);
+    float coverage = disc(r*radius,radius);
+    float fraction = moonFraction();
+    float visible = (1.-smoothstep(.555,.594,moon.y)) * (1.-.85*day);
+    if (visible == 0. || fraction <= 0. || r >= 14.) return sky;
+
+    float side = sin(phase*6.2831853);
+    vec2 exposure = vec2(1.);
+    if (fraction < .99999 && day < 1.) {
+        exposure = lunarExposure(vec2(side < 0. ? -q.x : q.x, q.y),fraction);
+    }
+    float haze = .32*exp(-2.6*max(0.,r-.85))*exposure.x
+               + .19*exp(-.17*r*r)*exposure.y + .08*exp(-.034*r*r)*fraction;
+    vec3 halo = vec3(.69,.79,1.) * haze * visible * (1.-day) * .65;
+    if (coverage == 0.) return sky + halo;
+
+    float depth = sqrt(max(0.,1.-dot(q,q)));
+    float incidence = q.x*side - depth*cos(phase*6.2831853);
+    float light = smoothstep(-edge,edge,incidence);
+    float height = clamp((.56-moon.y)/.33,0.,1.);
+    vec3 tint = mix(vec3(.83,.86,.91),vec3(.955,.969,1.),height);
+    float tone = .69 + .22*sqrt(depth) + .09*smoothstep(0.,.57,incidence);
+    float surface = lunarSurface(q,side,edge);
+    vec3 earth = mix(sky,vec3(.23,.30,.44),.45*sqrt(fraction)*(1.-fraction)*(1.-day));
+    vec3 disk = mix(earth * mix(1.,surface,.58), tint*tone*surface, light);
+    return mix(sky+halo, disk, coverage*visible*smoothstep(0.,.001,fraction));
+}
+
+// Moonlight follows the same sky sample and ten-minute ripple clock.
+// Only water receives a moving reflection. Cool pigments catch diffuse
+// light on the roofs, leaving warm panes and the bridge silhouette intact.
+void reflectedMoon(vec3 ink, float sky, float water, inout vec3 outside, inout vec3 lit) {
+    if (uv.y <= .592 || uv.y >= .8 || night <= 0. || moon.y >= .594) return;
+    float elevation = clamp((.594-moon.y)/.46,0.,1.);
+    float flux = .56 * night * pow(moonFraction(),1.35) * smoothstep(0.,.125,elevation)
+               * (.55+.45*sqrt(elevation));
+    float dx = uv.x - moon.x;
+    float reach = exp(-dx*dx*8.);
+    vec3 silver = vec3(.72,.83,1.) * flux;
+    if (water > 0.) {
+        float depth = smoothstep(.642,.766,uv.y);
+        float a = sin(uv.y*594.+uv.x*41.+cycle*47.);
+        float b = sin(uv.y*988.-uv.x*93.-cycle*73.+a);
+        float broken = .55+.45*sin(uv.x*225.+uv.y*420.+cycle*19.);
+        float path = (dx+(.005+.009*depth)*a)/(.011+.025*depth);
+        float streak = exp(-path*path)*(.105+.58*smoothstep(.25,.97,b)*(.32+.68*broken));
+        float mist = .105*exp(-dx*dx*85.)+.035*reach;
+        outside += silver * water * (mist+streak);
+    }
+    float cool = smoothstep(-.04,.085,ink.b-ink.r);
+    float planes = cool*smoothstep(.18,.55,ink.g)*smoothstep(.624,.70,uv.y);
+    float rim = smoothstep(.01,.18,ink.g-textureLod(master,uv-vec2(0.,2.)/size,0.).g);
+    float bridge = (1.-smoothstep(.006,.015,abs(uv.y-.666)))
+                 * smoothstep(.51,.55,uv.x)*(1.-smoothstep(.71,.73,uv.x));
+    outside += silver*(1.-sky)*(1.-water)*(1.-bridge)*planes*(.36+.64*reach)*(.115+.12*rim);
+    float sill = smoothstep(.791,.797,uv.y)*(1.-smoothstep(.797,.800,uv.y));
+    lit += silver*sill*reach*.075*smoothstep(.17,.41,ink.g);
+}
+
 vec3 skyLight(vec3 ink) {
     // Keep the horizon brushwork in place at twilight. Only the translucent
     // highlights of the upper clouds drift over it.
@@ -96,13 +210,7 @@ vec3 skyLight(vec3 ink) {
     sky += sunlight * direct * (.29 * exp(-30. * d) + .074 * exp(-7. * d));
     sky = mix(sky, sunlight, disc(d, .013) * direct);
 
-    vec2 p = (uv - moon) * aspect / .022;
-    vec3 normal = vec3(p, sqrt(max(0., 1. - dot(p, p))));
-    float angle = phase * 6.2831853;
-    float lit = smoothstep(-.045,.045, dot(normal, vec3(sin(angle), 0., -cos(angle))));
-    float visible = (1. - smoothstep(.555, .61, moon.y)) * (1. - .85 * day);
-    vec3 lunar = vec3(.96,.96,.91) * (.91 + .09 * normal.z);
-    return mix(sky, lunar, visible * lit * disc(length(p) * .022, .022));
+    return moonLight(sky);
 }
 
 // Keep high-frequency ripples while removing the broad painted shaft.
@@ -342,6 +450,7 @@ void main() {
         float hot=smoothstep(.23,.68,max(outside.r,outside.g));
         outside*=1.-.19*night*hot*canopy;
     }
+    reflectedMoon(ink,sky,water,outside,lit);
     if (eventKind != 0) outside = passingDetail(outside);
     color = vec4(mix(outside,lit,room),1.);
 }

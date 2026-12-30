@@ -10,8 +10,6 @@
   An illustrated window for Mac that follows the daylight, moon and seasons.
 </p>
 
-<div align="center"><img src="docs/images/divider.svg" width="90%" height="1" align="top" alt=""></div>
-
 <p align="center">
   <sub>Apple silicon · macOS 13.3+ · Works offline · <a href="LICENSE">MIT license</a></sub>
 </p>

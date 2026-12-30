@@ -1,9 +1,16 @@
-<h1 align="center"><img src="src-tauri/icons/icon.png" width="64" align="absmiddle" alt=""> Welkin</h1>
+<p align="center">
+  <img src="docs/images/readme-icon.svg" width="88" align="absmiddle" alt="">&nbsp;&nbsp;<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/title-dark.svg">
+    <img src="docs/images/title-light.svg" width="106" align="absmiddle" alt="Welkin">
+  </picture>
+</p>
 
 <p align="center">
   <strong>A window for a room that has none.</strong><br>
   An illustrated window for Mac that follows the daylight, moon and seasons.
 </p>
+
+<div align="center"><img src="docs/images/divider.svg" width="90%" height="1" align="top" alt=""></div>
 
 <p align="center">
   <sub>Apple silicon · macOS 13.3+ · Works offline · <a href="LICENSE">MIT license</a></sub>
